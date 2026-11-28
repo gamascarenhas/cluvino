@@ -80,6 +80,20 @@ jobs:
           CLUVINO_SITE_ID: cluvinoo
           ASTRO_TELEMETRY_DISABLED: "1"
 
+      - name: Build da docs (com a busca)
+        run: |
+          npm run build -w @cluvino/docs
+          test -s apps/docs/dist/pagefind/pagefind.js
+          test -s apps/docs/dist/sitemap-index.xml
+          test -s apps/docs/dist/_csp-scripts.txt
+        env:
+          URL_SITE: https://cluvino.com
+          URL_APP: https://app.cluvino.com
+          URL_DOCS: https://docs.cluvino.com
+          URL_API: https://api.cluvino.com
+          URL_CDN: https://cdn.cluvino.com
+          ASTRO_TELEMETRY_DISABLED: "1"
+
   imagens:
     name: Imagens e compose (Trivy e endurecimento)
     runs-on: ubuntu-24.04

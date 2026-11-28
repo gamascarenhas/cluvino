@@ -1,0 +1,25 @@
+---
+title: Lista de eventos
+description: Os eventos do Cluvino e o que cada um faz.
+---
+import { Ciclo } from "../../../componentes/Vivo";
+
+<Ciclo client:visible humores={["pulando", "agradecido", "feliz", "cumplice", "triste", "confuso"]} />
+
+| Evento | Quando usar | O que ele faz |
+| --- | --- | --- |
+| `compra` | compra concluída | pula de alegria e depois fica agradecido |
+| `carrinho` | produto no carrinho | fica feliz |
+| `cupom` | cupom aplicado | dá uma piscadinha |
+| `erro` | erro ou pagamento recusado | fica triste |
+| `semResultado` | busca sem resultado | fica confuso |
+| `duvida` | página de ajuda | fica pensativo |
+| `novidade` | lançamento, aviso ou início do pagamento | fica surpreso |
+| `chamar` | puxar conversa com o visitante | acena e chama |
+| `ouvindo` | visitante digitando no chat | presta atenção |
+| `respondendo` | o chat montando a resposta | finge que digita |
+| `respondeu` | resposta enviada | fica feliz |
+
+No app, em **Reações aos eventos do site**, você troca o humor, quanto tempo dura e para qual humor ele vai depois.
+
+Só nomes de evento conhecidos funcionam: qualquer outro é ignorado.

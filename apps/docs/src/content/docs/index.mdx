@@ -1,0 +1,29 @@
+---
+title: O que é o Cluvino
+description: Um mascote animado que entra no seu site com uma linha de código e reage ao que o visitante faz.
+---
+import { Vivo } from "../../componentes/Vivo";
+
+O Cluvino é um mascote animado que fica num canto do seu site e reage ao que o visitante faz: comemora a compra, fica feliz com o carrinho, triste com o erro de pagamento e confuso com a busca que não achou nada.
+
+<Vivo client:visible humor="pulando" />
+
+## Como funciona
+
+1. **Monte** o seu Cluvino no app: forma, cor, chapéu e o jeito dele.
+2. **Cole uma linha** de código no seu site, antes de `</body>`.
+3. **Pronto.** Ele aparece no canto e começa a reagir.
+
+Qualquer mudança feita no app chega ao seu site sozinha, sem trocar o código.
+
+## O que ele percebe sozinho
+
+Na maioria das lojas, o Cluvino entende compras e carrinho sem programar nada: ele lê os eventos que o Google Analytics e o Tag Manager já publicam. Para o resto, você monta regras simples no app. Veja [como ele percebe o que acontece](/deteccao/camadas/).
+
+## O que ele nunca faz
+
+- Não usa cookies.
+- Não lê campos, textos digitados, senhas nem dados de pagamento.
+- Não manda nada sobre os seus visitantes para lugar nenhum.
+
+Próximo passo: [instalação em 1 minuto](/instalacao/).

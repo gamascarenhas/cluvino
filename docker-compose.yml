@@ -84,6 +84,23 @@ services:
       interval: 3s
       retries: 60
 
+  # Documentação (Astro Starlight), em modo de desenvolvimento. A busca (Pagefind) só existe no build.
+  docs:
+    <<: *node
+    # sobe com um build de produção (a busca e os testes usam o dist) e depois fica no modo de desenvolvimento;
+    # depois de mudar a docs, "docker compose restart docs" refaz o build
+    command: ["sh", "-c", "rm -f apps/docs/.astro/dev.json && npm run build -w @cluvino/docs && exec npm run dev -w @cluvino/docs"]
+    environment:
+      <<: *urls
+      ASTRO_TELEMETRY_DISABLED: "1"
+    depends_on: { deps: { condition: service_completed_successfully } }
+    mem_limit: 1g
+    cpus: 2
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4321/').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+      interval: 3s
+      retries: 80
+
   # Postgres 16. Sem porta para fora: só a rede interna do Docker alcança (S8).
   db:
     <<: *endurecido
@@ -162,8 +179,6 @@ services:
     sysctls: { net.ipv4.ip_unprivileged_port_start: 0 }
     volumes:
       - ./infra/Caddyfile:/etc/caddy/Caddyfile:ro
-      - ./apps/docs/provisorio:/srv/docs:ro
-      - ./packages/ui/src:/srv/ui:ro
       - ./apps/widget/dist:/srv/cdn:ro
       - ./exemplos:/srv/exemplos:ro
       # a CA local fica num volume nomeado, para não mudar a cada reinício
@@ -173,6 +188,7 @@ services:
       app: { condition: service_healthy }
       api: { condition: service_healthy }
       site: { condition: service_healthy }
+      docs: { condition: service_healthy }
       widget: { condition: service_healthy }
     mem_limit: 256m
     cpus: 1

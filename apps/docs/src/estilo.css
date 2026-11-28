@@ -1,0 +1,18 @@
+/* Cores do Cluvino no tema do Starlight (claro e escuro). */
+:root {
+  --sl-color-accent-low: #ffe3da;
+  --sl-color-accent: #e8552f;
+  --sl-color-accent-high: #7a2410;
+  --sl-font: var(--cv-fonte);
+}
+:root[data-theme="dark"] {
+  --sl-color-accent-low: #4a1d10;
+  --sl-color-accent: #ff8a6b;
+  --sl-color-accent-high: #ffe3da;
+}
+/* O Cluvino ao lado do texto */
+.cluvino-ao-lado { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; margin: 1rem 0; }
+.cluvino-ao-lado figure { margin: 0; display: grid; gap: 4px; place-items: center; padding: 12px 8px; min-width: 96px;
+  border-radius: 14px; background: var(--sl-color-gray-6); font-size: 13px; color: var(--sl-color-gray-2); }
+/* Antes de a ilha hidratar, o SVG do Cluvino ainda não tem o corpo: fica escondido. */
+astro-island[ssr] svg.cluvino { visibility: hidden; }

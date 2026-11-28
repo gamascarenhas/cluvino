@@ -4,7 +4,7 @@ Cluvino é um mascote animado que entra no site dos clientes com uma linha de c�
 
 A especificação completa do produto está em [ESPECIFICACAO.md](ESPECIFICACAO.md). A entrega é feita por fases, descritas na seção 15 dela.
 
-## Estado atual: fase 7
+## Estado atual: fase 8
 
 | Pronto | Onde |
 | --- | --- |
@@ -14,7 +14,7 @@ A especificação completa do produto está em [ESPECIFICACAO.md](ESPECIFICACAO.
 | O widget, que gera `dist/v1/cluvino.js` e mostra o tamanho com gzip | `apps/widget` |
 | O app do cliente: conta, meus sites, aparência e instalar | `apps/app` |
 | Site institucional (Astro): início com demonstração, preços, termos e privacidade, sitemap e security.txt | `apps/site` |
-| Docs: página provisória (a de verdade sai na fase 8) | `apps/docs/provisorio` |
+| Documentação (Astro Starlight): começando, plataformas, detecção, eventos e regras, comandos, personalização com o Cluvino animado, desenvolvedores, privacidade e perguntas; busca e modo escuro | `apps/docs` |
 | Lojas de exemplo, uma por camada de detecção | `exemplos/` |
 | Docker, Caddy, domínios `.localhost` e cabeçalhos de segurança | `docker-compose.yml`, `infra/` |
 | API (Express) e banco (Postgres 16): contas, sessões, 2FA, sites, rota pública | `apps/api` |
@@ -38,7 +38,7 @@ docker compose up
 | --- | --- |
 | https://cluvino.localhost | site institucional |
 | https://app.cluvino.localhost | app, com o configurador |
-| https://docs.cluvino.localhost | docs (provisória) |
+| https://docs.cluvino.localhost | documentação |
 | https://api.cluvino.localhost/v1/sites/cluvinoo.json | rota pública do widget |
 | https://email.cluvino.localhost | caixa do Mailpit: os e-mails de desenvolvimento chegam aqui |
 | https://cdn.cluvino.localhost/v1/cluvino.js | o widget |
@@ -83,6 +83,7 @@ O Chrome, o Edge e o Firefox mandam qualquer `*.localhost` para a sua máquina s
 | `widget` | build do `cluvino.js` em modo de observação |
 | `app` | servidor de desenvolvimento do Vite |
 | `site` | servidor de desenvolvimento do Astro |
+| `docs` | build da docs (para a busca) e depois o servidor de desenvolvimento do Starlight |
 | `api` | Express com `tsx watch`; roda as migrações ao subir |
 | `db` | Postgres 16, sem porta para fora; a API usa um usuário sem superpoder |
 | `email` | Mailpit |
@@ -127,6 +128,7 @@ Roda tudo dentro do Docker, pelos domínios `.localhost`. O certificado local é
 | `e2e` (app) | criar conta, confirmar, entrar, montar, salvar e ver na lista; rascunho que sobrevive a recarregar; instalar com o ID; duplicar e apagar; em 390 px nada rola para o lado e nenhuma fileira quebra |
 | `e2e` (detecção) | `purchase` e `add_to_cart` na dataLayer, de antes e de depois do widget, e o push original intacto para o Google; busca sem resultados; regras de endereço, clique por texto e por seletor, elemento que aparece, tempo e rolagem; limites por página, por visita e sempre; atributos `data-cluvino-*`; modo de teste com a camada certa; erro proposital numa camada sem afetar as outras nem o site; loja pelo ID comemorando uma compra só pelo dataLayer e a tela Instalar mostrando instalado; tela de regras no app |
 | `e2e` (site) | demonstração que reage, widget de demonstração no canto, título, descrição, Open Graph e canônico em cada página, security.txt e 390 px |
+| `e2e` (docs) | busca, páginas com título, Cluvino animado ao lado do texto, botão de copiar e 390 px, contra o build de produção |
 | `e2e` | cada domínio por HTTPS e o redirecionamento de HTTP; CSP e demais cabeçalhos no app, no site e na docs; o CDN serve o `cluvino.js` com os cabeçalhos certos e nada fora de `/v1`; o configurador abre com a prévia; a loja carrega o Cluvino e ele reage à compra; `cluvino(...)` chamado antes de o script carregar funciona |
 
 Testes de unidade (Vitest), do `normalizar()` e das regras de detecção:
@@ -217,6 +219,13 @@ npm run build -w @cluvino/site
 ```
 
 O `_csp-scripts.txt` tem os hashes SHA-256 de todos os scripts inline que o Astro gera. A CSP de produção libera só esses scripts inline pelo hash, sem `unsafe-inline` em `script-src`.
+
+
+## Documentação
+
+`apps/docs` é Astro Starlight, com busca (Pagefind), modo escuro e navegação lateral. As páginas ficam em `apps/docs/src/content/docs/`; as de personalização mostram o Cluvino animado de verdade (`apps/docs/src/componentes/Vivo.tsx`).
+
+A busca só existe no build de produção. Por isso o serviço `docs` faz um build ao subir e depois fica no modo de desenvolvimento, com recarga automática. Depois de mudar a documentação, `docker compose restart docs` refaz o build e a busca. A CSP da docs tem `'wasm-unsafe-eval'`, que libera só a compilação do WebAssembly do Pagefind, não o `eval` de JavaScript.
 
 ## Monorepo
 

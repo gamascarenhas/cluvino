@@ -24,14 +24,6 @@
 	}
 }
 
-# Identidade comum (packages/ui) em /ui/ no site e na docs.
-(ui) {
-	handle_path /ui/* {
-		root * /srv/ui
-		file_server
-	}
-}
-
 # POR QUE: CSP sem 'unsafe-inline' e sem 'unsafe-eval' em script-src, contra XSS; frame-ancestors 'none' contra clickjacking.
 # Em style-src o 'unsafe-inline' é risco aceito: o Cluvino anima por estilos inline (S7).
 # Em dev, o Vite injeta scripts para recarregar a página, então o cabeçalho é o Report-Only;
@@ -61,14 +53,12 @@
 	reverse_proxy site:4321
 }
 
+# Na docs, a busca (Pagefind) roda em WebAssembly: 'wasm-unsafe-eval' libera só a compilação de WebAssembly,
+# não o eval de JavaScript.
 {$URL_DOCS} {
 	import seguranca
-	header {$CABECALHO_CSP:Content-Security-Policy-Report-Only} "default-src 'self'; script-src 'self' {$URL_CDN}; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' {$URL_API}; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
-	import ui
-	handle {
-		root * /srv/docs
-		file_server
-	}
+	header {$CABECALHO_CSP:Content-Security-Policy-Report-Only} "default-src 'self'; script-src 'self' 'wasm-unsafe-eval' {$URL_CDN}; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' {$URL_API}; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
+	reverse_proxy docs:4321
 }
 
 # Rotas públicas /v1 do widget. O resto do domínio da API não existe para fora.

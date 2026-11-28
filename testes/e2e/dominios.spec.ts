@@ -31,8 +31,8 @@ for (const [nome, endereco] of [["app", APP], ["site", SITE], ["docs", DOCS]] as
     const csp = h["content-security-policy"] ?? h["content-security-policy-report-only"];
     expect(csp, "CSP").toBeTruthy();
     const scriptSrc = csp.split(";").map((s) => s.trim()).find((s) => s.startsWith("script-src"))!;
-    expect(scriptSrc).not.toContain("unsafe-inline");
-    expect(scriptSrc).not.toContain("unsafe-eval");
+    expect(scriptSrc).not.toContain("'unsafe-inline'");
+    expect(scriptSrc).not.toContain("'unsafe-eval'");
     expect(csp).toContain("frame-ancestors 'none'");
     expect(csp).toContain("object-src 'none'");
     expect(h["x-content-type-options"]).toBe("nosniff");

@@ -8,6 +8,8 @@ import { defineConfig } from "@playwright/test";
      O certificado é do "tls internal" do Caddy; o Playwright usa ignoreHTTPSErrors (veja o README). */
 const pasta = process.env.PASTA_VISUAL ?? "apps/widget/dist";
 const porta = 4173;
+/** a docs de produção, servida localmente (exportada para os testes) */
+export const PORTA_DOCS = 4174;
 const visual = { testDir: "visual", use: { baseURL: `http://127.0.0.1:${porta}` } };
 
 export default defineConfig({
@@ -35,10 +37,20 @@ export default defineConfig({
       },
     },
   ],
-  webServer: {
-    command: `node testes/servidor-estatico.mjs ${pasta} ${porta}`,
-    cwd: "..",
-    url: `http://127.0.0.1:${porta}/exemplo-loja.html`,
-    reuseExistingServer: false,
-  },
+  webServer: [
+    {
+      command: `node testes/servidor-estatico.mjs ${pasta} ${porta}`,
+      cwd: "..",
+      url: `http://127.0.0.1:${porta}/exemplo-loja.html`,
+      reuseExistingServer: false,
+    },
+    {
+      // a busca da docs (Pagefind) só existe no build de produção: o serviço docs faz o build ao subir,
+      // e os testes da docs rodam contra ele
+      command: `node testes/servidor-estatico.mjs apps/docs/dist ${PORTA_DOCS}`,
+      cwd: "..",
+      url: `http://127.0.0.1:${PORTA_DOCS}/`,
+      reuseExistingServer: false,
+    },
+  ],
 });

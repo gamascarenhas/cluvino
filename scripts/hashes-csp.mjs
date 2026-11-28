@@ -14,4 +14,4 @@ for (const arquivo of html(dist)) {
   }
 }
 fs.writeFileSync(path.join(dist, "_csp-scripts.txt"), [...hashes].sort().join(" "));
-console.log(`[site] ${hashes.size} scripts inline com hash em ${dist}/_csp-scripts.txt`);
+console.log(`[csp] ${hashes.size} scripts inline com hash em ${dist}/_csp-scripts.txt`);

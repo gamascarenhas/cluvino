@@ -1,0 +1,40 @@
+---
+title: Instalação em 1 minuto
+description: Cole uma linha de código e o Cluvino aparece no seu site.
+---
+import { Vivo } from "../../componentes/Vivo";
+
+<Vivo client:visible humor="chamando" />
+
+## 1. Monte e salve
+
+Entre no app, crie um site, monte o seu Cluvino e clique em **Salvar**. Na aba **Instalar** aparece o código com o ID do seu site.
+
+## 2. Cole antes de `</body>`
+
+Em todas as páginas do site:
+
+```html
+<script>window.cluvino=window.cluvino||function(){(cluvino.q=cluvino.q||[]).push(arguments)};</script>
+<script src="https://cdn.cluvino.com/v1/cluvino.js" data-site="SEU_ID" async></script>
+```
+
+A primeira linha cria uma fila: você pode chamar `cluvino(...)` antes de o script terminar de carregar, e nada se perde.
+
+## 3. Confira
+
+Abra o seu site. O Cluvino aparece no canto. Na aba **Instalar** do app, **Verificar instalação** confirma que ele foi visto no seu domínio.
+
+:::note
+A configuração fica em cache por até 5 minutos, no navegador e no CDN. Uma mudança salva no app pode levar alguns minutos para aparecer.
+:::
+
+## Sem ID: configuração no próprio código
+
+Se preferir não usar o app, a aba **Configuração no código** do configurador gera o código com a configuração dentro:
+
+```html
+<script src="https://cdn.cluvino.com/v1/cluvino.js" data-config='{"personagem":{"forma":"bolha","cor":"azul"}}' async></script>
+```
+
+Veja também a [instalação por plataforma](/plataformas/).
