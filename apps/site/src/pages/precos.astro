@@ -1,0 +1,22 @@
+---
+import Base from "../layouts/Base.astro";
+import { PLANOS } from "../dados/precos";
+---
+<Base titulo="Preços" descricao="Planos do Cluvino: comece grátis e cresça com a sua loja.">
+  <main>
+    <section>
+      <h1>Preços</h1>
+      <p class="suave">Comece grátis. Mude de plano quando quiser.</p>
+      <div class="planos">
+        {PLANOS.map((p) => (
+          <article class={`cv-cartao plano${p.destaque ? " destaque" : ""}`}>
+            <h2>{p.nome}</h2>
+            <p><span class="preco">{p.preco}</span> <span class="suave">{p.periodo}</span></p>
+            <ul>{p.itens.map((i) => <li>{i}</li>)}</ul>
+            <div class="cv-fileira"><a class="cv-botao" href={`${__APP__}/criar-conta`}>{p.botao}</a></div>
+          </article>
+        ))}
+      </div>
+    </section>
+  </main>
+</Base>

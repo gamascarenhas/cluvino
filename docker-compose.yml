@@ -67,6 +67,23 @@ services:
       interval: 2s
       retries: 60
 
+  # Site institucional (Astro), em modo de desenvolvimento
+  site:
+    <<: *node
+    # o Astro deixa uma trava em .astro/dev.json que sobrevive ao reinício do contêiner
+    command: ["sh", "-c", "rm -f apps/site/.astro/dev.json && exec npm run dev -w @cluvino/site"]
+    environment:
+      <<: *urls
+      CLUVINO_SITE_ID: ${CLUVINO_SITE_ID:-cluvinoo}
+      ASTRO_TELEMETRY_DISABLED: "1"
+    depends_on: { deps: { condition: service_completed_successfully } }
+    mem_limit: 1g
+    cpus: 2
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4321/').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+      interval: 3s
+      retries: 60
+
   # Postgres 16. Sem porta para fora: só a rede interna do Docker alcança (S8).
   db:
     <<: *endurecido
@@ -145,7 +162,6 @@ services:
     sysctls: { net.ipv4.ip_unprivileged_port_start: 0 }
     volumes:
       - ./infra/Caddyfile:/etc/caddy/Caddyfile:ro
-      - ./apps/site/provisorio:/srv/site:ro
       - ./apps/docs/provisorio:/srv/docs:ro
       - ./packages/ui/src:/srv/ui:ro
       - ./apps/widget/dist:/srv/cdn:ro
@@ -156,6 +172,7 @@ services:
     depends_on:
       app: { condition: service_healthy }
       api: { condition: service_healthy }
+      site: { condition: service_healthy }
       widget: { condition: service_healthy }
     mem_limit: 256m
     cpus: 1

@@ -4,7 +4,7 @@ Cluvino é um mascote animado que entra no site dos clientes com uma linha de c�
 
 A especificação completa do produto está em [ESPECIFICACAO.md](ESPECIFICACAO.md). A entrega é feita por fases, descritas na seção 15 dela.
 
-## Estado atual: fase 6
+## Estado atual: fase 7
 
 | Pronto | Onde |
 | --- | --- |
@@ -13,7 +13,8 @@ A especificação completa do produto está em [ESPECIFICACAO.md](ESPECIFICACAO.
 | Identidade comum (cores e classes `cv-`) | `packages/ui` |
 | O widget, que gera `dist/v1/cluvino.js` e mostra o tamanho com gzip | `apps/widget` |
 | O app do cliente: conta, meus sites, aparência e instalar | `apps/app` |
-| Site e docs: páginas provisórias (as de verdade saem nas fases 7 e 8) | `apps/site/provisorio`, `apps/docs/provisorio` |
+| Site institucional (Astro): início com demonstração, preços, termos e privacidade, sitemap e security.txt | `apps/site` |
+| Docs: página provisória (a de verdade sai na fase 8) | `apps/docs/provisorio` |
 | Lojas de exemplo, uma por camada de detecção | `exemplos/` |
 | Docker, Caddy, domínios `.localhost` e cabeçalhos de segurança | `docker-compose.yml`, `infra/` |
 | API (Express) e banco (Postgres 16): contas, sessões, 2FA, sites, rota pública | `apps/api` |
@@ -35,7 +36,7 @@ docker compose up
 
 | Endereço | O que é |
 | --- | --- |
-| https://cluvino.localhost | site (provisório) |
+| https://cluvino.localhost | site institucional |
 | https://app.cluvino.localhost | app, com o configurador |
 | https://docs.cluvino.localhost | docs (provisória) |
 | https://api.cluvino.localhost/v1/sites/cluvinoo.json | rota pública do widget |
@@ -81,6 +82,7 @@ O Chrome, o Edge e o Firefox mandam qualquer `*.localhost` para a sua máquina s
 | `deps` | instala as dependências com `npm ci` num volume próprio, e termina |
 | `widget` | build do `cluvino.js` em modo de observação |
 | `app` | servidor de desenvolvimento do Vite |
+| `site` | servidor de desenvolvimento do Astro |
 | `api` | Express com `tsx watch`; roda as migrações ao subir |
 | `db` | Postgres 16, sem porta para fora; a API usa um usuário sem superpoder |
 | `email` | Mailpit |
@@ -124,6 +126,7 @@ Roda tudo dentro do Docker, pelos domínios `.localhost`. O certificado local é
 | `api` | conta, confirmação de e-mail, login, limite de tentativas por IP e por e-mail, cookie `__Host-sessao`, troca e recuperação de senha (link com `URL_APP` mesmo com `Host` falso), 2FA com códigos de recuperação, sessões ativas, atividade, baixar dados e apagar conta; sites com IDOR, configuração maliciosa e SQL injection; rota pública com CORS, ETag, 304 e `visto_em`; CSRF, corpo acima de 64 KB e `Content-Encoding` recusados |
 | `e2e` (app) | criar conta, confirmar, entrar, montar, salvar e ver na lista; rascunho que sobrevive a recarregar; instalar com o ID; duplicar e apagar; em 390 px nada rola para o lado e nenhuma fileira quebra |
 | `e2e` (detecção) | `purchase` e `add_to_cart` na dataLayer, de antes e de depois do widget, e o push original intacto para o Google; busca sem resultados; regras de endereço, clique por texto e por seletor, elemento que aparece, tempo e rolagem; limites por página, por visita e sempre; atributos `data-cluvino-*`; modo de teste com a camada certa; erro proposital numa camada sem afetar as outras nem o site; loja pelo ID comemorando uma compra só pelo dataLayer e a tela Instalar mostrando instalado; tela de regras no app |
+| `e2e` (site) | demonstração que reage, widget de demonstração no canto, título, descrição, Open Graph e canônico em cada página, security.txt e 390 px |
 | `e2e` | cada domínio por HTTPS e o redirecionamento de HTTP; CSP e demais cabeçalhos no app, no site e na docs; o CDN serve o `cluvino.js` com os cabeçalhos certos e nada fora de `/v1`; o configurador abre com a prévia; a loja carrega o Cluvino e ele reage à compra; `cluvino(...)` chamado antes de o script carregar funciona |
 
 Testes de unidade (Vitest), do `normalizar()` e das regras de detecção:
@@ -198,6 +201,22 @@ PASTA_VISUAL=_original/mascote-app/dist PREFIXO=mascote sh scripts/teste-visual.
 O original usa `npm install` porque o zip não traz `package-lock.json`. Ele roda com `--ignore-scripts` e `--before` de 7 dias, e o resultado é idêntico byte a byte ao `dist/v1/mascote.js` do zip.
 
 **Nunca regrave a linha de base** (`--update-snapshots`) para fazer um teste passar. Ela é o que garante que as animações não mudaram.
+
+
+## Site institucional
+
+`apps/site` é Astro estático. O Cluvino animado entra como ilha React (`@astrojs/react`, `client:visible`); antes de hidratar, o SVG fica escondido. O próprio site usa o widget real no canto, carregado do CDN com o ID `CLUVINO_SITE_ID` (o site de demonstração `cluvinoo`, criado pela migração).
+
+Os planos da página de Preços ficam em `apps/site/src/dados/precos.ts`. As perguntas frequentes, em `apps/site/src/dados/perguntas.ts`.
+
+```bash
+# build de produção: gera dist/ com sitemap-index.xml e _csp-scripts.txt
+URL_SITE=https://cluvino.com URL_APP=https://app.cluvino.com URL_DOCS=https://docs.cluvino.com \
+URL_API=https://api.cluvino.com URL_CDN=https://cdn.cluvino.com CLUVINO_SITE_ID=cluvinoo \
+npm run build -w @cluvino/site
+```
+
+O `_csp-scripts.txt` tem os hashes SHA-256 de todos os scripts inline que o Astro gera. A CSP de produção libera só esses scripts inline pelo hash, sem `unsafe-inline` em `script-src`.
 
 ## Monorepo
 

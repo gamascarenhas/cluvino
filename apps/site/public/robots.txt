@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://cluvino.com/sitemap-index.xml

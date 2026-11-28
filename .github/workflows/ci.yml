@@ -64,6 +64,22 @@ jobs:
           URL_API: https://api.cluvino.com
           URL_CDN: https://cdn.cluvino.com
 
+      # o site sai estático, com sitemap e os hashes dos scripts inline para a CSP de produção
+      - name: Build do site
+        run: |
+          npm run build -w @cluvino/site
+          test -s apps/site/dist/sitemap-index.xml
+          test -s apps/site/dist/_csp-scripts.txt
+          test -s apps/site/dist/.well-known/security.txt
+        env:
+          URL_SITE: https://cluvino.com
+          URL_APP: https://app.cluvino.com
+          URL_DOCS: https://docs.cluvino.com
+          URL_API: https://api.cluvino.com
+          URL_CDN: https://cdn.cluvino.com
+          CLUVINO_SITE_ID: cluvinoo
+          ASTRO_TELEMETRY_DISABLED: "1"
+
   imagens:
     name: Imagens e compose (Trivy e endurecimento)
     runs-on: ubuntu-24.04

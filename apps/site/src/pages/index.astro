@@ -1,0 +1,63 @@
+---
+import Base from "../layouts/Base.astro";
+import { CluvinoGrande, Demonstracao, Vitrine } from "../componentes/Ilhas";
+import { PERGUNTAS } from "../dados/perguntas";
+
+const codigo = `<script>window.cluvino=window.cluvino||function(){(cluvino.q=cluvino.q||[]).push(arguments)};</script>
+<script src="${__CDN__}/v1/cluvino.js" data-site="SEU_ID" async></script>`;
+---
+<Base titulo="Cluvino" descricao="Um mascote animado que entra no seu site com uma linha de código e reage às compras, ao carrinho, aos erros e às buscas dos visitantes.">
+  <main>
+    <section class="heroi">
+      <div class="heroi-texto">
+        <h1>Um mascote que comemora cada venda do seu site</h1>
+        <p>O Cluvino fica no canto da tela e reage ao que o visitante faz: comemora a compra, fica triste com o erro de pagamento e confuso com a busca vazia.</p>
+        <div class="cv-fileira">
+          <a class="cv-botao" href={`${__APP__}/criar-conta`}>Criar meu Cluvino</a>
+          <a class="cv-chip" href={__DOCS__}>Ver a documentação</a>
+        </div>
+      </div>
+      <div class="heroi-cluvino"><CluvinoGrande client:visible /></div>
+    </section>
+
+    <section aria-labelledby="demo">
+      <h2 id="demo">Experimente</h2>
+      <p class="suave">Toque num evento. O Cluvino aqui e o do canto da tela reagem juntos.</p>
+      <Demonstracao client:visible />
+    </section>
+
+    <section aria-labelledby="formas">
+      <h2 id="formas">Formas</h2>
+      <Vitrine tipo="formas" client:visible />
+      <h2>Chapéus</h2>
+      <Vitrine tipo="chapeus" client:visible />
+    </section>
+
+    <section aria-labelledby="como">
+      <h2 id="como">Como funciona</h2>
+      <ol class="passos">
+        <li class="cv-cartao"><h3>Monte</h3><p class="suave">Escolha forma, cor, chapéu e o jeito dele no app.</p></li>
+        <li class="cv-cartao"><h3>Cole uma linha</h3><p class="suave">Copie o código e cole antes de &lt;/body&gt;.</p></li>
+        <li class="cv-cartao"><h3>Pronto</h3><p class="suave">Ele aparece no canto e começa a reagir.</p></li>
+      </ol>
+    </section>
+
+    <section aria-labelledby="sozinho">
+      <h2 id="sozinho">Ele percebe sozinho</h2>
+      <p class="suave">Na maioria das lojas, o Cluvino já entende compras e carrinho sem programar nada: ele lê os eventos que o Google Analytics e o Tag Manager já publicam. Para o resto, você monta regras simples no app, como "quando aparecer a página de obrigado, comemore". Tudo roda no navegador do visitante, sem mandar nada para lugar nenhum.</p>
+    </section>
+
+    <section aria-labelledby="instalar">
+      <h2 id="instalar">Código de instalação</h2>
+      <pre class="codigo">{codigo}</pre>
+      <p class="suave">O ID do site aparece no app, depois de salvar.</p>
+    </section>
+
+    <section aria-labelledby="perguntas" class="perguntas">
+      <h2 id="perguntas">Perguntas frequentes</h2>
+      <div>
+        {PERGUNTAS.map(([p, r]) => <details><summary>{p}</summary><p>{r}</p></details>)}
+      </div>
+    </section>
+  </main>
+</Base>

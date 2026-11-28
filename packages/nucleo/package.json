@@ -4,7 +4,8 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
-    "./dados": "./src/dados.ts"
+    "./dados": "./src/dados.ts",
+    "./cluvino.css": "./src/cluvino.css"
   },
   "scripts": {
     "tipos": "tsc --noEmit -p ."

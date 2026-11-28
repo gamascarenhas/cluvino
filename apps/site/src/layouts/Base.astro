@@ -1,0 +1,57 @@
+---
+/* Moldura de todas as páginas: SEO (title, descrição, Open Graph), topo, rodapé e o widget real no canto,
+   carregado do CDN com o ID do site de demonstração, como qualquer cliente. */
+import "@cluvino/ui/ui.css";
+import "@cluvino/nucleo/cluvino.css";
+import "../estilo.css";
+
+interface Props { titulo: string; descricao: string; caminho?: string }
+const { titulo, descricao } = Astro.props;
+const canonico = new URL(Astro.url.pathname, Astro.site).href;
+const tituloCompleto = titulo === "Cluvino" ? "Cluvino: um mascote animado que reage ao seu site" : `${titulo} · Cluvino`;
+const fila = "window.cluvino=window.cluvino||function(){(cluvino.q=cluvino.q||[]).push(arguments)};";
+---
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{tituloCompleto}</title>
+  <meta name="description" content={descricao}>
+  <link rel="canonical" href={canonico}>
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="pt_BR">
+  <meta property="og:site_name" content="Cluvino">
+  <meta property="og:title" content={tituloCompleto}>
+  <meta property="og:description" content={descricao}>
+  <meta property="og:url" content={canonico}>
+  <meta name="twitter:card" content="summary">
+  <link rel="sitemap" href="/sitemap-index.xml">
+</head>
+<body class="cv-pagina">
+  <header class="topo">
+    <a href="/" class="marca">Cluvino</a>
+    <nav class="cv-fileira" aria-label="Menu">
+      <a href="/precos/" class="cv-chip">Preços</a>
+      <a href={__DOCS__} class="cv-chip">Documentação</a>
+      <a href={`${__APP__}/entrar`} class="cv-chip">Entrar</a>
+      <a href={`${__APP__}/criar-conta`} class="cv-botao">Criar meu Cluvino</a>
+    </nav>
+  </header>
+  <slot />
+  <footer class="rodape">
+    <nav class="cv-fileira" aria-label="Rodapé">
+      <a href={__APP__}>App</a>
+      <a href={__DOCS__}>Documentação</a>
+      <a href="/precos/">Preços</a>
+      <a href="/termos/">Termos</a>
+      <a href="/privacidade/">Privacidade</a>
+      <a href="/.well-known/security.txt">Segurança</a>
+    </nav>
+    <p>Cluvino. Um mascote que reage ao que acontece no seu site.</p>
+  </footer>
+  <!-- o código de instalação de verdade: o próprio site usa o widget como qualquer cliente -->
+  <script is:inline set:html={fila}></script>
+  <script is:inline async src={`${__CDN__}/v1/cluvino.js`} data-site={__SITE_ID__}></script>
+</body>
+</html>

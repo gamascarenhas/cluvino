@@ -20,7 +20,7 @@
 .cv-cartao { background: var(--cv-superficie); border-radius: var(--cv-raio); padding: 20px; box-shadow: 0 1px 2px rgba(20, 30, 60, .06); min-width: 0; }
 
 /* Uma linha só: o que não cabe desliza para o lado. Os testes conferem a altura de uma linha. */
-.cv-fileira { display: flex; flex-wrap: nowrap; align-items: center; gap: 8px; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+.cv-fileira { display: flex; flex-wrap: nowrap; align-items: center; gap: 8px; overflow-x: auto; max-width: 100%; min-width: 0; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
 .cv-fileira::-webkit-scrollbar { display: none; }
 .cv-fileira > * { flex: none; white-space: nowrap; }
 

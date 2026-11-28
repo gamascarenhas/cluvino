@@ -1,0 +1,42 @@
+---
+import Base from "../layouts/Base.astro";
+---
+<Base titulo="Privacidade" descricao="O que o Cluvino guarda, por quanto tempo, quem processa e como pedir a exclusão.">
+  <main>
+    <section class="texto-longo">
+      <h1>Privacidade</h1>
+      <p class="suave">Seguimos a LGPD e guardamos o mínimo possível.</p>
+
+      <h2>O que guardamos de quem tem conta</h2>
+      <ul>
+        <li>Nome e e-mail.</li>
+        <li>A senha, só como hash (argon2id). Ninguém consegue ler a senha.</li>
+        <li>Os sites que você cadastra: nome, domínio e a configuração do Cluvino.</li>
+        <li>As sessões abertas (navegador e data) e a atividade da conta, como entradas e trocas de senha.</li>
+      </ul>
+      <p>Não pedimos CPF, telefone nem endereço.</p>
+
+      <h2>O que o Cluvino faz no seu site</h2>
+      <p>O widget não usa cookies, não lê campos, textos digitados, senhas nem dados de pagamento, e não manda nada sobre os seus visitantes para nós. A única chamada é buscar a configuração do seu site.</p>
+
+      <h2>Por quanto tempo</h2>
+      <ul>
+        <li>Conta e sites: enquanto a conta existir.</li>
+        <li>Sessões: até 7 dias sem uso, e no máximo 30 dias.</li>
+        <li>Links de confirmação e de senha nova: 24 horas e 30 minutos, de uso único.</li>
+        <li>Sugestões da detecção automática: 90 dias. O conteúdo das páginas visitadas não fica guardado.</li>
+        <li>Registros técnicos do servidor: 30 dias.</li>
+      </ul>
+
+      <h2>Quem processa</h2>
+      <ul>
+        <li>O servidor (VPS) que hospeda o Cluvino e o banco de dados.</li>
+        <li>O provedor de e-mail, para os e-mails da conta.</li>
+        <li>O provedor de IA, só quando você usa a detecção automática e ela está ligada: ele recebe os trechos achados nas páginas públicas do seu site, nunca dados seus.</li>
+      </ul>
+
+      <h2>Seus direitos</h2>
+      <p>Na tela Conta do app você baixa todos os seus dados e apaga a conta, com todos os sites, a qualquer momento. Para qualquer outro pedido, escreva para privacidade@cluvino.com.</p>
+    </section>
+  </main>
+</Base>

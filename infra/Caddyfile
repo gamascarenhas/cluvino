@@ -58,11 +58,7 @@
 {$URL_SITE} {
 	import seguranca
 	header {$CABECALHO_CSP:Content-Security-Policy-Report-Only} "default-src 'self'; script-src 'self' {$URL_CDN}; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' {$URL_API}; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
-	import ui
-	handle {
-		root * /srv/site
-		file_server
-	}
+	reverse_proxy site:4321
 }
 
 {$URL_DOCS} {

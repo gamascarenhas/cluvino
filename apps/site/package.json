@@ -1,0 +1,21 @@
+{
+  "name": "@cluvino/site",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build && node scripts/hashes-csp.mjs",
+    "tipos": "tsc --noEmit -p ."
+  },
+  "dependencies": {
+    "@astrojs/react": "7.1.9",
+    "@astrojs/sitemap": "3.7.6",
+    "@cluvino/config": "*",
+    "@cluvino/nucleo": "*",
+    "@cluvino/ui": "*",
+    "astro": "7.4.13",
+    "cookie": "2.0.2",
+    "react": "18.3.1",
+    "react-dom": "18.3.1"
+  }
+}

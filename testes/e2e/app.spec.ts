@@ -1,6 +1,7 @@
 /* App do cliente (fase 4): conta, meus sites, aparência, instalar e conta; e a tela de 390 px. */
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 import { APP, contaPronta, lerEmail, novaSenha, novoEmail, tokenDoLink } from "../api/ajuda";
+import { conferirTela } from "./tela";
 
 test("criar conta, montar o Cluvino, salvar e ver na lista", async ({ page }) => {
   const email = novoEmail(), senha = novaSenha();
@@ -71,22 +72,6 @@ test("duplicar e apagar site pela lista", async ({ browser }) => {
   await expect(page.locator(".item-site")).toHaveCount(1);
 });
 
-/** Nada mais largo que a tela, e toda fileira numa linha só. */
-async function conferirTela(page: Page, nome: string) {
-  await page.waitForLoadState("networkidle");
-  const r = await page.evaluate(() => {
-    const largura = document.documentElement.scrollWidth;
-    const quebradas = [...document.querySelectorAll<HTMLElement>(".cv-fileira, .linha")]
-      .filter((el) => {
-        const tops = new Set([...el.children].filter((c) => (c as HTMLElement).offsetParent !== null).map((c) => Math.round((c as HTMLElement).getBoundingClientRect().top)));
-        return tops.size > 1;
-      })
-      .map((el) => el.className);
-    return { largura, quebradas };
-  });
-  expect(r.largura, `${nome}: largura`).toBeLessThanOrEqual(390);
-  expect(r.quebradas, `${nome}: fileiras quebradas`).toEqual([]);
-}
 
 test.describe("celular de 390 px", () => {
   test.use({ viewport: { width: 390, height: 844 } });
