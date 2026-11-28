@@ -1,0 +1,3 @@
+# A loja de exemplo pede para robôs não visitarem a área privada.
+User-agent: *
+Disallow: /privado/

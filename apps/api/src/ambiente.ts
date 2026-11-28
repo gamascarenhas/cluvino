@@ -41,3 +41,19 @@ export const ambiente = {
   remetente: process.env.CORREIO_REMETENTE ?? "Cluvino <nao-responda@cluvino.com>",
   hibpUrl: process.env.HIBP_URL ?? "https://api.pwnedpasswords.com",
 };
+
+/* Detector e IA (S5). DETECTOR_HOSTS_PERMITIDOS só existe em dev e testes (loja.cluvino.localhost). */
+const permitidos = new Set((process.env.DETECTOR_HOSTS_PERMITIDOS ?? "").split(",").map((h) => h.trim().toLowerCase()).filter(Boolean));
+if (producao && permitidos.size) throw new Error("em produção, DETECTOR_HOSTS_PERMITIDOS precisa ficar vazia");
+const provedor = (process.env.IA_PROVEDOR ?? "nenhum").toLowerCase();
+if (!["anthropic", "openai", "nenhum", "falsa"].includes(provedor)) throw new Error("IA_PROVEDOR precisa ser anthropic, openai ou nenhum");
+if (producao && provedor === "falsa") throw new Error("a IA falsa só existe fora de produção");
+
+export const detector = {
+  permitidos,
+  /** CA raiz do Caddy em dev, lida na hora da detecção (o Caddy pode subir depois da API) */
+  caArquivo: process.env.DETECTOR_CA,
+  agente: `CluvinoDetector/1.0 (+${process.env.URL_SITE ?? "https://cluvino.com"}/detector)`,
+  // POR QUE: a IA_CHAVE existe só aqui no servidor; nunca vai para o app, o widget, o log ou uma mensagem de erro
+  ia: { provedor, chave: process.env.IA_CHAVE || undefined, modelo: process.env.IA_MODELO || undefined },
+};

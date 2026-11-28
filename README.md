@@ -4,7 +4,7 @@ Cluvino é um mascote animado que entra no site dos clientes com uma linha de c�
 
 A especificação completa do produto está em [ESPECIFICACAO.md](ESPECIFICACAO.md). A entrega é feita por fases, descritas na seção 15 dela.
 
-## Estado atual: fase 5
+## Estado atual: fase 6
 
 | Pronto | Onde |
 | --- | --- |
@@ -107,7 +107,8 @@ Veja o [.env.exemplo](.env.exemplo). Em desenvolvimento nada é obrigatório: o 
 | `SMTP_URL`, `CORREIO_REMETENTE` | envio de e-mail (Mailpit em dev) |
 | `HIBP_URL` | serviço de senhas vazadas, consultado por k-anonimato |
 
-As variáveis de IA entram na fase 6.
+| `IA_PROVEDOR`, `IA_CHAVE`, `IA_MODELO` | IA do assistente de detecção: `anthropic`, `openai` ou `nenhum` (padrão). Sem IA, as heurísticas já funcionam |
+| `DETECTOR_HOSTS_PERMITIDOS` | hosts internos que o detector pode visitar; só dev e testes. Vazia em produção |
 
 ## Testes
 
@@ -151,6 +152,17 @@ Cada camada roda isolada: um erro nela não derruba as outras nem o site e só a
 "Uma vez por visita" guarda só os IDs das regras disparadas na `sessionStorage` da aba, que some quando ela fecha. O widget não lê cookies, campos, textos digitados nem o `localStorage` do site.
 
 As lojas de exemplo de cada camada ficam em https://loja.cluvino.localhost.
+
+### Assistente de detecção
+
+Na aba Detecção, **Detectar automaticamente** pede à API para visitar algumas páginas públicas do domínio do site e sugerir regras. Cada sugestão é aprovada ou ignorada uma por uma; nada é aplicado sem aprovação.
+
+- As heurísticas (`apps/api/src/detector/heuristicas.ts`) acham páginas de obrigado, botões de carrinho e de finalizar, mensagens de erro, o aviso de busca sem resultado, a `dataLayer` e a plataforma (Shopify, Nuvemshop, WooCommerce, VTEX, Wix, WordPress). Sem IA, elas já funcionam.
+- Com `IA_PROVEDOR` (`anthropic` ou `openai`) e `IA_CHAVE`, uma IA escolhe e explica os candidatos. Ela recebe só os candidatos, marcados como dado não confiável, e não tem ferramentas. A resposta é tratada como hostil: só valem IDs de candidatos que existem, e a explicação vira texto curto e puro.
+- Contra SSRF: só `http` e `https` nas portas 80 e 443; o DNS é resolvido uma vez, todos os IPs são conferidos e a conexão vai no IP conferido (contra DNS rebinding); no máximo 3 redirecionamentos, cada um checado de novo e só dentro do domínio; 2 MB por página, 10 páginas e 15 segundos por detecção; respeita o `robots.txt`.
+- `DETECTOR_HOSTS_PERMITIDOS` libera hosts internos só em dev e testes (`loja.cluvino.localhost`). Em produção ela fica vazia, e a API não sobe se não estiver.
+- Limite de 20 detecções por usuário por dia e de 600 tokens por chamada à IA. A `IA_CHAVE` fica só no servidor.
+- O conteúdo baixado não fica guardado: só as sugestões, na tabela `deteccoes`, apagadas depois de 90 dias.
 
 ### Teste visual das animações
 

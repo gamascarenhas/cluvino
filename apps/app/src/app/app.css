@@ -64,3 +64,7 @@
 .cv-pagina a.cv-chip, .cv-pagina a.cv-botao { text-decoration: none; }
 .cv-pagina a.cv-botao { color: #fff; }
 .cv-pagina a.cv-botao.cv-secundario { color: var(--cv-tinta); }
+
+.sugestoes li { align-items: flex-start; }
+.sugestoes li > span:first-child { flex: 1; }
+.sugestoes .cv-fileira { display: flex; flex: none; }

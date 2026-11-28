@@ -88,6 +88,11 @@ export function Deteccao({ site, abas, aoSalvar }: { site: Site; abas: JSX.Eleme
       </div>
       <p className="dica-linha">O Cluvino percebe compras, carrinho e erros sozinho, no navegador do visitante. Nada é enviado para lugar nenhum.</p>
 
+      <Assistente site={site} aoAprovar={(r) => {
+        const depois = normalizarDeteccao({ ...d, regras: [...d.regras, r] }, eventos);
+        if (depois.regras.length > d.regras.length) { setD(depois); setMudou(true); }
+      }} />
+
       <Cartao titulo="Eventos do Google (dataLayer)">
         <div className="interruptor">
           <span>Ler os eventos de e-commerce do Google Analytics e do Tag Manager</span>
@@ -167,5 +172,50 @@ export function Deteccao({ site, abas, aoSalvar }: { site: Site; abas: JSX.Eleme
       </div>
       <Aviso tipo="erro">{erro}</Aviso>
     </main>
+  );
+}
+
+interface Sugestao { id: string; explicacao: string; regra: Regra; pagina: string }
+interface Resultado { sugestoes: Sugestao[]; plataforma: string | null; dataLayer: boolean; paginas: number; ia: string | null; avisos: string[] }
+
+/** Detectar automaticamente: a API visita o site e sugere regras. Nada é aplicado sem aprovar uma por uma.
+    As explicações aparecem como texto puro: o React escapa tudo, nunca vira HTML (S5). */
+function Assistente({ site, aoAprovar }: { site: Site; aoAprovar: (r: Regra) => void }) {
+  const [r, setR] = useState<Resultado | null>(null);
+  const [feitas, setFeitas] = useState<Record<string, "aprovada" | "ignorada">>({});
+  const { enviando, erro, enviar } = useEnvio();
+  const detectar = enviar(async () => { setFeitas({}); setR(await api<Resultado>("POST", `/sites/${site.id}/detectar`)); });
+  return (
+    <Cartao titulo="Detectar automaticamente">
+      <p className="dica-linha">{site.dominio ? `Visitamos algumas páginas públicas de ${site.dominio} e sugerimos regras.` : "Cadastre o domínio na aba Aparência para detectar."}</p>
+      <div className="cv-fileira">
+        <button className="cv-botao" onClick={() => void detectar()} disabled={enviando || !site.dominio}>{enviando ? "Visitando o site…" : "Detectar automaticamente"}</button>
+      </div>
+      <Aviso tipo="erro">{erro}</Aviso>
+      {r && (
+        <>
+          <p className="dica-linha">
+            {`${r.paginas} página${r.paginas === 1 ? "" : "s"} visitada${r.paginas === 1 ? "" : "s"}.`}
+            {r.plataforma ? ` Plataforma: ${r.plataforma}.` : ""}
+            {r.dataLayer ? " A loja já usa o dataLayer do Google: compras e carrinho já são detectados." : ""}
+          </p>
+          {r.avisos.map((a) => <Aviso key={a}>{a}</Aviso>)}
+          {r.sugestoes.length === 0 && <p className="dica-linha">Não achamos nada para sugerir. Monte as regras abaixo.</p>}
+          <ul className="lista-simples sugestoes">
+            {r.sugestoes.map((s) => (
+              <li key={s.id}>
+                <span>{s.explicacao}<small>{s.pagina}</small></span>
+                {feitas[s.id] ? <small>{feitas[s.id] === "aprovada" ? "Aprovada" : "Ignorada"}</small> : (
+                  <span className="cv-fileira">
+                    <button className="cv-chip" onClick={() => { aoAprovar(s.regra); setFeitas({ ...feitas, [s.id]: "aprovada" }); }}>Aprovar</button>
+                    <button className="cv-chip" onClick={() => setFeitas({ ...feitas, [s.id]: "ignorada" })}>Ignorar</button>
+                  </span>
+                )}
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+    </Cartao>
   );
 }

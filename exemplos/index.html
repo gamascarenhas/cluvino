@@ -22,12 +22,19 @@
   <h1>Loja de exemplo</h1>
   <nav><a href="datalayer.html?compra">dataLayer</a> · <a href="regras.html">Regras</a> · <a href="atributos.html">Atributos</a> · <a href="erro.html">Camada com erro</a> · <a href="regras.html#cluvino-teste">Modo de teste</a></nav>
   <p>Esta página é um site de cliente comum, só com o código de instalação.</p>
+  <form class="busca" action="busca.html" method="get" role="search">
+    <input type="search" name="q" placeholder="Buscar produtos" aria-label="Buscar produtos">
+    <button type="submit" class="claro">Buscar</button>
+  </form>
+  <p><a href="obrigado.html">Ver um pedido concluído</a> · <a href="privado/relatorio.html">Área privada</a></p>
+  <div class="mensagem-erro" hidden>Não foi possível calcular o frete.</div>
   <div class="produto">
     <div class="foto">👟</div>
     <div>
       <strong>Tênis Nuvem</strong><br>R$ 249,90
       <div class="botoes">
         <button onclick="cluvino('evento', 'compra')">Comprar</button>
+        <button class="claro" onclick="cluvino('evento', 'carrinho')">Adicionar ao carrinho</button>
         <button class="claro" onclick="cluvino('evento', 'carrinho')">Carrinho</button>
         <button class="claro" onclick="cluvino('evento', 'erro')">Erro</button>
         <button class="claro" onclick="cluvino('passear')">Passear</button>

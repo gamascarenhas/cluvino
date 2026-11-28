@@ -8,6 +8,7 @@ import { log } from "./log";
 import { conta } from "./rotas/conta";
 import { contas, tentativasLogin, tentativasRecuperacao } from "./rotas/contas";
 import { publicas } from "./rotas/publicas";
+import { deteccao } from "./rotas/deteccao";
 import { sites } from "./rotas/sites";
 import { Taxa } from "./seguranca/limite";
 import { carregarSessao } from "./sessao";
@@ -108,6 +109,7 @@ export function criarApp() {
   api.use(contas);
   api.use(conta);
   api.use("/sites", sites);
+  api.use("/sites", deteccao);
   app.use("/api", api);
 
   app.use((_req, res) => { res.status(404).json({ erro: "Não encontrado.", rastreio: res.locals.rastreio }); });

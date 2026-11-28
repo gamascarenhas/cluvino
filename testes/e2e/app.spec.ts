@@ -144,3 +144,40 @@ test("detecção: criar uma regra, trocar o mapeamento e salvar sem perder a apa
   expect(depois.config.personagem.forma).toBe("bolha");
   expect(depois.config.deteccao.regras).toHaveLength(2);
 });
+
+test("criar conta, detectar, aprovar e salvar", async ({ page }) => {
+  test.setTimeout(90_000);
+  const email = novoEmail(), senha = novaSenha();
+  await page.goto(`${APP}/criar-conta`);
+  await page.getByLabel("Seu nome").fill("Bia");
+  await page.getByLabel("E-mail").fill(email);
+  await page.getByLabel("Senha").fill(senha);
+  await page.getByRole("button", { name: "Criar conta" }).click();
+  const { base, token } = tokenDoLink((await lerEmail(email, "Confirme")).texto, "/conta/verificar");
+  await page.goto(`${base}#${token}`);
+  await expect(page.getByText("E-mail confirmado.")).toBeVisible();
+  await page.goto(`${APP}/entrar`);
+  await page.getByLabel("E-mail").fill(email);
+  await page.getByLabel("Senha").fill(senha);
+  await page.getByRole("button", { name: "Entrar" }).click();
+  await page.getByRole("button", { name: "Novo site" }).click();
+  await page.getByLabel("Domínio").fill(new URL(process.env.URL_LOJA!).hostname);
+  await page.getByRole("button", { name: "Salvar" }).click();
+  await expect(page.getByText(/Salvo às/)).toBeVisible();
+
+  await page.getByRole("link", { name: "Detecção" }).click();
+  await page.getByRole("button", { name: "Detectar automaticamente" }).click();
+  const obrigado = page.locator(".sugestoes li", { hasText: "página de obrigado" }).first();
+  await expect(obrigado).toBeVisible({ timeout: 30_000 });
+  await obrigado.getByRole("button", { name: "Aprovar" }).click();
+  await expect(obrigado).toContainText("Aprovada");
+  const carrinho = page.locator(".sugestoes li", { hasText: "Adicionar ao carrinho" }).first();
+  await carrinho.getByRole("button", { name: "Ignorar" }).click();
+  await page.getByRole("button", { name: "Salvar detecção" }).click();
+  await expect(page.getByText("Salvo", { exact: true })).toBeVisible();
+
+  const sites = await (await page.request.get(`${APP}/api/sites`)).json();
+  const regras = sites[0].config.deteccao.regras;
+  expect(regras).toHaveLength(1);
+  expect(regras[0]).toMatchObject({ gatilho: { tipo: "endereco" }, evento: "compra" });
+});

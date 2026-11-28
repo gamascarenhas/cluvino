@@ -99,6 +99,9 @@ services:
 
   api:
     <<: *node
+    # POR QUE: o Caddy guarda a CA local numa pasta 0700 do usuário dele (10001). Em dev, a API roda com esse mesmo
+    # uid sem privilégio só para conseguir ler a CA e confiar em https://loja.cluvino.localhost. Em produção não há CA local.
+    user: "10001:10001"
     command: npm run dev -w @cluvino/api
     environment:
       <<: *urls
@@ -111,6 +114,14 @@ services:
       CORREIO_REMETENTE: "Cluvino <nao-responda@cluvino.localhost>"
       # o tsx observa os arquivos por varredura (a observação nativa falha em pastas montadas no Windows)
       CHOKIDAR_USEPOLLING: "true"
+      # detector: só em dev e testes pode visitar a loja de exemplo, que está na rede interna
+      DETECTOR_HOSTS_PERMITIDOS: loja.cluvino.localhost
+      DETECTOR_CA: /data/caddy/pki/authorities/local/root.crt
+      IA_PROVEDOR: ${IA_PROVEDOR:-nenhum}
+      IA_CHAVE: ${IA_CHAVE:-}
+      IA_MODELO: ${IA_MODELO:-}
+    # só leitura: a CA local do Caddy, para o detector confiar em https://loja.cluvino.localhost
+    volumes: [".:/repo", "node_modules:/repo/node_modules", "caddy_data:/data:ro"]
     depends_on:
       deps: { condition: service_completed_successfully }
       db: { condition: service_healthy }
