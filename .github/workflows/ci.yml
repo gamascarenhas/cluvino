@@ -53,6 +53,8 @@ jobs:
       # POR QUE: confere as assinaturas e a procedência dos pacotes baixados do registro.
       - name: npm audit signatures
         run: npm audit signatures
+      - name: Testes de unidade (Vitest)
+        run: npm run unitarios
       - name: Tipos (tsc --noEmit em cada workspace)
         run: npm run tipos
       # POR QUE: o build falha se o cluvino.js passar de 35 KB com gzip.

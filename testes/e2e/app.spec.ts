@@ -99,9 +99,48 @@ test.describe("celular de 390 px", () => {
     const { ctx } = await contaPronta();
     const s = await (await ctx.post("/api/sites", { data: { nome: "Um nome de site bem comprido para testar", dominio: "um-dominio-bem-comprido-de-loja.com.br" } })).json();
     const logada = await (await browser.newContext({ storageState: await ctx.storageState(), ignoreHTTPSErrors: true, viewport: { width: 390, height: 844 } })).newPage();
-    for (const c of ["/", `/sites/${s.id}`, `/sites/${s.id}/instalar`, "/conta"]) {
+    for (const c of ["/", `/sites/${s.id}`, `/sites/${s.id}/deteccao`, `/sites/${s.id}/instalar`, "/conta"]) {
       await logada.goto(`${APP}${c}`);
       await conferirTela(logada, c);
     }
   });
+});
+
+test("detecção: criar uma regra, trocar o mapeamento e salvar sem perder a aparência", async ({ browser }) => {
+  const { ctx } = await contaPronta();
+  const s = await (await ctx.post("/api/sites", { data: { nome: "Com regras", config: { personagem: { forma: "nuvem" } } } })).json();
+  const page = await (await browser.newContext({ storageState: await ctx.storageState(), ignoreHTTPSErrors: true })).newPage();
+  await page.goto(`${APP}/sites/${s.id}/deteccao`);
+  await page.getByLabel("Quando").selectOption("aparece");
+  await page.getByLabel("Seletor CSS").fill(".mensagem-erro");
+  await page.getByLabel("O Cluvino reage como").selectOption("erro");
+  await page.getByRole("button", { name: "Adicionar regra" }).click();
+  await expect(page.getByText("Aparece .mensagem-erro")).toBeVisible();
+  // seletor com código é recusado
+  await page.getByLabel("Seletor CSS").fill("a{color:red}");
+  await page.getByRole("button", { name: "Adicionar regra" }).click();
+  await expect(page.getByText("Regra inválida")).toBeVisible();
+  // tempo só chama o visitante
+  await page.getByLabel("Quando").selectOption("tempo");
+  await page.getByRole("button", { name: "30 s" }).click();
+  await expect(page.getByLabel("O Cluvino reage como")).toBeDisabled();
+  await page.getByRole("button", { name: "Adicionar regra" }).click();
+  await page.getByLabel("Reação para purchase").selectOption("cupom");
+  await expect(page.getByText("Mudanças não salvas")).toBeVisible();
+  await page.getByRole("button", { name: "Salvar detecção" }).click();
+  await expect(page.getByText("Salvo", { exact: true })).toBeVisible();
+
+  const salvo = await (await ctx.get(`/api/sites/${s.id}`)).json();
+  expect(salvo.config.personagem.forma).toBe("nuvem");
+  expect(salvo.config.deteccao.regras.map((r: { gatilho: { tipo: string }; evento: string }) => `${r.gatilho.tipo}:${r.evento}`)).toEqual(["aparece:erro", "tempo:chamar"]);
+  expect(salvo.config.deteccao.mapa.purchase).toBe("cupom");
+
+  // salvar a aparência depois não apaga a detecção
+  await page.getByRole("link", { name: "Aparência" }).click();
+  await page.locator("button.forma", { hasText: "Bolha" }).click();
+  await page.getByRole("button", { name: "Salvar" }).click();
+  await expect(page.getByText(/Salvo às/)).toBeVisible();
+  const depois = await (await ctx.get(`/api/sites/${s.id}`)).json();
+  expect(depois.config.personagem.forma).toBe("bolha");
+  expect(depois.config.deteccao.regras).toHaveLength(2);
 });

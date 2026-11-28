@@ -66,7 +66,7 @@ export function montar(entrada: unknown, op: OpcoesMontagem = {}): Montado {
   const ouvintes = new Set<() => void>();
   const clicou = () => {
     const { acao, link } = config.clique;
-    if (acao === "link" && link) window.open(link, "_blank", "noopener");
+    if (acao === "link" && link) window.open(link, "_blank", "noopener,noreferrer");
     if (acao === "evento") document.dispatchEvent(new CustomEvent("cluvino:clique"));
     if (acao !== "nada") ouvintes.forEach((f) => f());
   };

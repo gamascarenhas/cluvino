@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Loja com atributos</title>
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<main>
+  <h1>Loja com atributos</h1>
+  <p>Marcação sem JavaScript: data-cluvino-evento e data-cluvino-ao-aparecer.</p>
+  <div class="botoes">
+    <button id="cupom" data-cluvino-evento="cupom">Usar cupom</button>
+    <button id="invalido" class="claro" data-cluvino-evento="&lt;script&gt;alert(1)&lt;/script&gt;">Evento inválido</button>
+    <button id="mostrar" class="claro" onclick="document.getElementById('aviso').hidden = false">Mostrar aviso de erro</button>
+  </div>
+  <div id="aviso" class="mensagem-erro" data-cluvino-ao-aparecer="erro" hidden>Não deu para calcular o frete.</div>
+</main>
+<script>window.cluvino=window.cluvino||function(){(cluvino.q=cluvino.q||[]).push(arguments)};</script>
+<script src="{{env "URL_CDN"}}/v1/cluvino.js" data-config='{"comportamento":{"passear":false,"cochilarApos":0}}' async></script>
+</body>
+</html>

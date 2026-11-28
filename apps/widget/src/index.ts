@@ -12,8 +12,9 @@
      cluvino("passear");
      cluvino("aoClicar", () => abrirMeuChat());
    ===================================================================== */
-import { registrarChapeu, registrarCor, registrarForma } from "@cluvino/nucleo";
-import { PADRAO, normalizar, type ConfigSite } from "@cluvino/config";
+import { HUMORES, normalizarHumor, registrarChapeu, registrarCor, registrarForma, type Humor } from "@cluvino/nucleo";
+import { PADRAO, normalizar, reacoes, type ConfigSite } from "@cluvino/config";
+import { iniciarDeteccao, type Camada, type Teste } from "./deteccao";
 import { montar, type Montado } from "./montar";
 
 type Fn = ((...args: unknown[]) => void) & { q?: unknown[][]; carregado?: boolean };
@@ -23,6 +24,25 @@ const dados = script?.dataset ?? {};
 
 let widget: Montado | null = null;
 const espera: unknown[][] = [];
+let conhecidos: string[] = [];
+
+/* Modo de teste: com #cluvino-teste no endereço, o painel vem à parte, do mesmo CDN, só para quem abriu.
+   Ele fica fora do cluvino.js para não pesar para os visitantes comuns. Nada sai do navegador. */
+const teste: Teste | null = location.hash.includes("cluvino-teste") ? { dataLayer: false, regras: [], eventos: [], erros: [] } : null;
+if (teste && script?.src) {
+  (window as unknown as { __cluvinoTeste?: Teste }).__cluvinoTeste = teste;
+  const painel = document.createElement("script");
+  painel.src = script.src.replace(/cluvino\.js(\?.*)?$/, "cluvino-teste.js");
+  painel.async = true;
+  document.head.appendChild(painel);
+}
+
+/** Dispara um evento conhecido do site, vindo de qualquer camada. POR QUE: só nomes conhecidos passam (S6). */
+function disparar(nome: string, camada: Camada) {
+  if (!widget || !conhecidos.includes(nome)) return;
+  if (teste) { teste.eventos.push({ evento: nome, camada, em: Date.now() }); teste.avisar?.(); }
+  widget.evento(nome);
+}
 
 /* executa um comando; os que mexem no Cluvino esperam ele existir */
 function executar(cmd: unknown, ...args: unknown[]) {
@@ -34,8 +54,13 @@ function executar(cmd: unknown, ...args: unknown[]) {
   }
   if (!widget) { espera.push([cmd, ...args]); return; }
   switch (cmd) {
-    case "evento": widget.evento(String(args[0])); break;
-    case "humor": widget.humor(args[0] as never, typeof args[1] === "number" ? args[1] : undefined); break;
+    case "evento": disparar(String(args[0]), "api"); break;
+    case "humor": {
+      // POR QUE: só humores conhecidos; nada que vier por aqui vira HTML, endereço ou seletor (S6)
+      const h = typeof args[0] === "string" ? normalizarHumor(args[0] as Humor) : null;
+      if (h && HUMORES.includes(h)) widget.humor(h, typeof args[1] === "number" ? args[1] : undefined);
+      break;
+    }
     case "passear": void widget.passear(); break;
     case "voltar": void widget.voltar(); break;
     case "config": widget.configurar(args[0] as never); break;
@@ -47,8 +72,11 @@ function executar(cmd: unknown, ...args: unknown[]) {
 
 function iniciar(config: unknown) {
   const pronto = () => {
-    widget = montar(config);
+    const cfg = normalizar(config);
+    conhecidos = Object.keys(reacoes(cfg));
+    widget = montar(cfg);
     espera.splice(0).forEach((c) => executar(...(c as [unknown, ...unknown[]])));
+    iniciarDeteccao(cfg.deteccao, disparar, teste);
   };
   if (document.body) pronto(); else document.addEventListener("DOMContentLoaded", pronto, { once: true });
 }

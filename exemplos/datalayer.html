@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Loja com dataLayer</title>
+<link rel="stylesheet" href="estilo.css">
+<script>
+  // Camada 1: a loja já publica eventos de e-commerce na dataLayer, como o GA4 e o GTM.
+  window.dataLayer = window.dataLayer || [];
+  // simula o Google: o push original anota tudo o que passa por ele
+  window.__googleViu = [];
+  var pushOriginal = window.dataLayer.push;
+  window.dataLayer.push = function () { window.__googleViu.push(arguments[0]); return pushOriginal.apply(this, arguments); };
+  function gtag() { dataLayer.push(arguments); }
+  // uma compra que já estava na dataLayer antes de o Cluvino carregar
+  if (location.search.indexOf("compra") >= 0) dataLayer.push({ event: "purchase", ecommerce: { transaction_id: "T1", value: 249.9, currency: "BRL" } });
+</script>
+</head>
+<body>
+<main>
+  <h1>Loja com dataLayer</h1>
+  <div class="produto">
+    <div>
+      <strong>Tênis Nuvem</strong><br>R$ 249,90
+      <div class="botoes">
+        <button id="carrinho" onclick="dataLayer.push({ event: 'add_to_cart', ecommerce: { items: [{ item_id: 'T' }] } })">Colocar no carrinho</button>
+        <button id="checkout" class="claro" onclick="gtag('event', 'begin_checkout', { value: 249.9 })">Finalizar (gtag)</button>
+        <button id="busca-vazia" class="claro" onclick="dataLayer.push({ event: 'view_search_results', search_term: 'xyz', results: 0 })">Busca sem resultado</button>
+        <button id="busca-cheia" class="claro" onclick="dataLayer.push({ event: 'view_search_results', search_term: 'tenis', results: 12 })">Busca com resultado</button>
+        <button id="compra" class="claro" onclick="dataLayer.push({ event: 'purchase', ecommerce: { transaction_id: 'T2' } })">Comprar</button>
+      </div>
+    </div>
+  </div>
+</main>
+<script>window.cluvino=window.cluvino||function(){(cluvino.q=cluvino.q||[]).push(arguments)};</script>
+<script src="{{env "URL_CDN"}}/v1/cluvino.js" data-config='{"comportamento":{"passear":false,"cochilarApos":0}}' async></script>
+</body>
+</html>

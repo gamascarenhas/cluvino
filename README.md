@@ -4,7 +4,7 @@ Cluvino é um mascote animado que entra no site dos clientes com uma linha de c�
 
 A especificação completa do produto está em [ESPECIFICACAO.md](ESPECIFICACAO.md). A entrega é feita por fases, descritas na seção 15 dela.
 
-## Estado atual: fase 4
+## Estado atual: fase 5
 
 | Pronto | Onde |
 | --- | --- |
@@ -14,12 +14,12 @@ A especificação completa do produto está em [ESPECIFICACAO.md](ESPECIFICACAO.
 | O widget, que gera `dist/v1/cluvino.js` e mostra o tamanho com gzip | `apps/widget` |
 | O app do cliente: conta, meus sites, aparência e instalar | `apps/app` |
 | Site e docs: páginas provisórias (as de verdade saem nas fases 7 e 8) | `apps/site/provisorio`, `apps/docs/provisorio` |
-| Loja de exemplo | `exemplos/` |
+| Lojas de exemplo, uma por camada de detecção | `exemplos/` |
 | Docker, Caddy, domínios `.localhost` e cabeçalhos de segurança | `docker-compose.yml`, `infra/` |
 | API (Express) e banco (Postgres 16): contas, sessões, 2FA, sites, rota pública | `apps/api` |
 | Testes visuais, de API e de ponta a ponta | `testes/` |
 
-O app tem conta (criar, entrar com 2FA, recuperar senha, sessões, atividade, baixar dados, apagar), meus sites, aparência (o configurador, com rascunho e aviso de mudança não salva) e instalar. A tela de detecção entra na fase 5.
+O app tem conta (criar, entrar com 2FA, recuperar senha, sessões, atividade, baixar dados, apagar), meus sites, aparência (o configurador, com rascunho e aviso de mudança não salva) e instalar. O widget detecta sozinho o que acontece no site (dataLayer, regras do app, atributos `data-cluvino-*` e `cluvino()`), com modo de teste em `#cluvino-teste`; a aba Detecção do app monta as regras.
 
 ## Requisitos
 
@@ -122,9 +122,35 @@ Roda tudo dentro do Docker, pelos domínios `.localhost`. O certificado local é
 | visual (`computador`, `celular`) | as animações batem pixel a pixel com a linha de base gravada antes da troca de nome |
 | `api` | conta, confirmação de e-mail, login, limite de tentativas por IP e por e-mail, cookie `__Host-sessao`, troca e recuperação de senha (link com `URL_APP` mesmo com `Host` falso), 2FA com códigos de recuperação, sessões ativas, atividade, baixar dados e apagar conta; sites com IDOR, configuração maliciosa e SQL injection; rota pública com CORS, ETag, 304 e `visto_em`; CSRF, corpo acima de 64 KB e `Content-Encoding` recusados |
 | `e2e` (app) | criar conta, confirmar, entrar, montar, salvar e ver na lista; rascunho que sobrevive a recarregar; instalar com o ID; duplicar e apagar; em 390 px nada rola para o lado e nenhuma fileira quebra |
+| `e2e` (detecção) | `purchase` e `add_to_cart` na dataLayer, de antes e de depois do widget, e o push original intacto para o Google; busca sem resultados; regras de endereço, clique por texto e por seletor, elemento que aparece, tempo e rolagem; limites por página, por visita e sempre; atributos `data-cluvino-*`; modo de teste com a camada certa; erro proposital numa camada sem afetar as outras nem o site; loja pelo ID comemorando uma compra só pelo dataLayer e a tela Instalar mostrando instalado; tela de regras no app |
 | `e2e` | cada domínio por HTTPS e o redirecionamento de HTTP; CSP e demais cabeçalhos no app, no site e na docs; o CDN serve o `cluvino.js` com os cabeçalhos certos e nada fora de `/v1`; o configurador abre com a prévia; a loja carrega o Cluvino e ele reage à compra; `cluvino(...)` chamado antes de o script carregar funciona |
 
+Testes de unidade (Vitest), do `normalizar()` e das regras de detecção:
+
+```bash
+docker compose exec widget npm run unitarios
+```
+
 O build do widget falha se o `cluvino.js` passar de 35 KB com gzip.
+
+## Detecção
+
+O Cluvino percebe o que acontece no site em quatro camadas, todas no navegador do visitante e sem mandar nada para lugar nenhum. Não existe IA olhando o site em tempo real.
+
+| Camada | Como funciona | Código |
+| --- | --- | --- |
+| 1. dataLayer | lê os eventos de e-commerce do GA4 e do GTM (`purchase`, `add_to_cart`…) e envolve o `push` sem mudar nada para o Google | `apps/widget/src/deteccao/datalayer.ts` |
+| 2. Regras | montadas na aba Detecção: endereço, clique (texto ou seletor), elemento que aparece, tempo e rolagem; uma vez por página, por visita ou sempre | `apps/widget/src/deteccao/regras.ts` |
+| 3. Atributos | `data-cluvino-evento="compra"` no clique e `data-cluvino-ao-aparecer="erro"` | `apps/widget/src/deteccao/atributos.ts` |
+| 4. API | `cluvino("evento", "compra")` | `apps/widget/src/index.ts` |
+
+Cada camada roda isolada: um erro nela não derruba as outras nem o site e só aparece no modo de teste. Abra o site com `#cluvino-teste` no endereço para ver o painel (o `cluvino-teste.js` vem à parte, do mesmo CDN, e não pesa para os visitantes).
+
+`view_search_results` só conta como "sem resultado" quando trouxer `results`, `search_results` ou `number_of_results` igual a 0, ou `ecommerce.items` vazio. Sem nenhum desses campos, não dispara.
+
+"Uma vez por visita" guarda só os IDs das regras disparadas na `sessionStorage` da aba, que some quando ela fecha. O widget não lê cookies, campos, textos digitados nem o `localStorage` do site.
+
+As lojas de exemplo de cada camada ficam em https://loja.cluvino.localhost.
 
 ### Teste visual das animações
 

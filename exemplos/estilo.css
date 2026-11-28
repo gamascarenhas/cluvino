@@ -1,0 +1,10 @@
+/* Estilo comum das lojas de exemplo (só desenvolvimento e testes). */
+body { margin: 0; font: 16px/1.5 system-ui, sans-serif; background: #fafafa; color: #222; }
+main { max-width: 720px; margin: 0 auto; padding: 32px 20px 160px; }
+.produto { display: flex; gap: 20px; align-items: center; background: #fff; border-radius: 16px; padding: 20px; }
+.botoes { display: flex; gap: 8px; overflow-x: auto; margin-top: 12px; flex-wrap: wrap; }
+button { border: 0; border-radius: 10px; padding: 10px 14px; background: #222; color: #fff; font: inherit; cursor: pointer; white-space: nowrap; }
+button.claro { background: #eee; color: #222; }
+.mensagem-erro { margin-top: 12px; padding: 10px; border-radius: 10px; background: #fdecea; color: #8a1c13; }
+.alto { height: 2400px; }
+nav a { margin-right: 12px; }

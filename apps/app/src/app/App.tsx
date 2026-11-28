@@ -35,7 +35,7 @@ export function App() {
   if (!eu) return null;
 
   const sair = async () => { await api("DELETE", "/sessao").catch(() => undefined); setEu(null); ir("/entrar", true); };
-  const site = /^\/sites\/([23456789abcdefghjkmnpqrstuvwxyz]{8}|cluvinoo)(\/instalar)?$/.exec(caminho);
+  const site = /^\/sites\/([23456789abcdefghjkmnpqrstuvwxyz]{8}|cluvinoo)(\/instalar|\/deteccao)?$/.exec(caminho);
 
   return (
     <>
@@ -55,7 +55,7 @@ export function App() {
       )}
       {caminho === "/" ? <Sites />
         : caminho === "/conta" ? <Conta eu={eu} recarregar={carregar} />
-        : site ? <Site key={site[1]} id={site[1]} aba={site[2] ? "instalar" : "aparencia"} />
+        : site ? <Site key={site[1]} id={site[1]} aba={site[2] === "/instalar" ? "instalar" : site[2] === "/deteccao" ? "deteccao" : "aparencia"} />
         : <main className="pagina"><h1>Página não encontrada</h1><Link href="/">Voltar para meus sites</Link></main>}
     </>
   );

@@ -336,11 +336,11 @@ export function Configurador({ inicial, chaveRascunho = GUARDADO, aoMudar, topo,
 function LinkCampo({ valor, mudar }: { valor: string | null; mudar: (v: string) => void }) {
   const [texto, setTexto] = useState(valor ?? "https://");
   let valido = false;
-  try { valido = /^https?:$/.test(new URL(texto).protocol); } catch { valido = false; }
+  try { valido = new URL(texto).protocol === "https:"; } catch { valido = false; }
   return (
     <Campo dica={valido ? undefined : "Use o endereço completo, com https://"}>
       <input type="url" inputMode="url" value={texto} aria-label="Link" placeholder="https://seusite.com/contato"
-        onChange={(e) => { setTexto(e.target.value); try { if (/^https?:$/.test(new URL(e.target.value).protocol)) mudar(e.target.value); } catch { /* ainda digitando */ } }} />
+        onChange={(e) => { setTexto(e.target.value); try { if (new URL(e.target.value).protocol === "https:") mudar(e.target.value); } catch { /* ainda digitando */ } }} />
     </Campo>
   );
 }

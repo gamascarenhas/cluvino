@@ -8,6 +8,7 @@
    ===================================================================== */
 import { HUMORES, listarChapeus, listarCores, listarFormas, normalizarHumor, type Humor } from "@cluvino/nucleo/dados";
 import { EVENTOS_PADRAO, type ReacaoEvento } from "./eventos";
+import { DETECCAO_PADRAO, MAPA_PADRAO, normalizarDeteccao, type Deteccao } from "./deteccao";
 
 export const VERSAO = 1 as const;
 
@@ -44,6 +45,8 @@ export interface ConfigSite {
   };
   /** só os eventos que mudam em relação aos padrões, ou eventos novos do site */
   eventos: Record<string, ReacaoEvento>;
+  /** como ele percebe o que acontece no site (seção 9) */
+  deteccao: Deteccao;
   clique: {
     /** evento: avisa o site para abrir o chat dele; link: abre um endereço; nada: não faz nada */
     acao: AcaoClique;
@@ -58,6 +61,7 @@ export const PADRAO: ConfigSite = {
   posicao: { lado: "direita", tamanho: "medio", distancia: 24 },
   eventos: {},
   clique: { acao: "evento", link: null },
+  deteccao: DETECCAO_PADRAO,
 };
 
 type Parcial<T> = { [K in keyof T]?: T[K] extends Record<string, unknown> ? Parcial<T[K]> | null : T[K] | null };
@@ -73,20 +77,22 @@ const numero = (v: unknown, min: number, max: number, padrao: number) =>
 
 /** cor: um nome registrado, hexadecimal, ou rgb e hsl simples; nada que possa injetar CSS */
 export function corValida(v: unknown): string | null {
-  if (typeof v !== "string") return null;
+  // POR QUE: o tamanho vem antes da expressão, e a expressão não tem repetições sobrepostas; entrada longa
+  // não trava o servidor nem o navegador (ReDoS, S4).
+  if (typeof v !== "string" || v.length > 64) return null;
   const c = v.trim();
-  if (c in listarCores()) return c;
+  if (Object.prototype.hasOwnProperty.call(listarCores(), c)) return c;
   if (/^#([0-9a-f]{3}|[0-9a-f]{4}|[0-9a-f]{6}|[0-9a-f]{8})$/i.test(c)) return c;
-  if (/^(rgb|hsl)a?\(\s*[\d.%\s,/]+\)$/i.test(c)) return c;
+  if (/^(rgb|hsl)a?\([\d.%\s,/]+\)$/i.test(c)) return c;
   return null;
 }
 
-/** link: só http e https */
+/** link: só https (S6); abre com rel="noopener noreferrer" */
 export function linkValido(v: unknown): string | null {
-  if (typeof v !== "string") return null;
+  if (typeof v !== "string" || v.length > 2000) return null;
   try {
     const u = new URL(v.trim());
-    return u.protocol === "https:" || u.protocol === "http:" ? u.toString() : null;
+    return u.protocol === "https:" ? u.toString() : null;
   } catch {
     return null;
   }
@@ -121,8 +127,10 @@ export function normalizar(entrada: unknown): ConfigSite {
   const formas = listarFormas(), chapeus = listarChapeus();
   const chapeu = typeof p.chapeu === "string" && chapeus.includes(p.chapeu) ? p.chapeu : null;
   const eventos: Record<string, ReacaoEvento> = {};
-  Object.entries(objeto(e.eventos)).forEach(([nome, v]) => {
-    if (!/^[a-zA-Z][\w-]{0,40}$/.test(nome)) return;
+  // POR QUE: só chaves com nome simples, no máximo 40, e nunca __proto__, constructor ou prototype
+  // (contra poluição de protótipo, S4). O resto da configuração só lê campos conhecidos.
+  Object.entries(objeto(e.eventos)).slice(0, 80).forEach(([nome, v]) => {
+    if (Object.keys(eventos).length >= 40 || !/^[a-zA-Z][\w-]{0,40}$/.test(nome) || PROIBIDAS.has(nome)) return;
     const r = reacaoValida(v);
     if (r) eventos[nome] = r;
   });
@@ -150,9 +158,12 @@ export function normalizar(entrada: unknown): ConfigSite {
       distancia: numero(pos.distancia, 0, 120, PADRAO.posicao.distancia),
     },
     eventos,
+    deteccao: normalizarDeteccao(e.deteccao, Object.keys({ ...EVENTOS_PADRAO, ...eventos })),
     clique: { acao: acao === "link" && !link ? "evento" : acao, link: acao === "link" ? link : null },
   };
 }
+
+const PROIBIDAS = new Set(["__proto__", "constructor", "prototype"]);
 
 /** Junta uma mudança parcial numa configuração; null apaga o valor, e um evento null volta ao padrão */
 export function mesclar(base: ConfigSite, mudanca: ConfigParcial | Record<string, unknown>): ConfigSite {
@@ -169,6 +180,7 @@ export function mesclar(base: ConfigSite, mudanca: ConfigParcial | Record<string
     posicao: junta(base.posicao, m.posicao),
     clique: junta(base.clique, m.clique),
     eventos,
+    deteccao: m.deteccao === undefined ? base.deteccao : m.deteccao,
   });
 }
 
@@ -183,6 +195,7 @@ export function compactar(c: ConfigSite): ConfigParcial {
     if (Object.keys(dif).length) fora[grupo] = dif;
   });
   if (Object.keys(c.eventos).length) fora.eventos = c.eventos;
+  if (JSON.stringify(c.deteccao) !== JSON.stringify({ ...DETECCAO_PADRAO, mapa: MAPA_PADRAO })) fora.deteccao = c.deteccao;
   return fora as ConfigParcial;
 }
 

@@ -107,7 +107,7 @@ test("rota pública: CORS, cache, ETag e 304", async () => {
   const corpo = await r.json();
   expect(corpo.personagem.cor).toBe("verde");
   // só a configuração, nada além
-  expect(Object.keys(corpo).sort()).toEqual(["clique", "comportamento", "eventos", "personagem", "posicao", "versao"]);
+  expect(Object.keys(corpo).sort()).toEqual(["clique", "comportamento", "deteccao", "eventos", "personagem", "posicao", "versao"]);
   const r304 = await p.get(`/v1/sites/${s.id}.json`, { headers: { "If-None-Match": h["etag"] } });
   expect(r304.status()).toBe(304);
 });

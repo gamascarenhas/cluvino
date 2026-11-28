@@ -4,12 +4,13 @@ import { normalizar, type ConfigSite } from "@cluvino/config";
 import { Configurador } from "../../configurador/Configurador";
 import { api, dataHora, ErroApi, type Site as TipoSite } from "../api";
 import { Aviso, Cartao, useEnvio } from "../pecas";
+import { Deteccao } from "./Deteccao";
 import { Link } from "../rotas";
 
 const chaveRascunho = (id: string) => `cluvino:rascunho:${id}`;
 const igual = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 
-export function Site({ id, aba }: { id: string; aba: "aparencia" | "instalar" }) {
+export function Site({ id, aba }: { id: string; aba: "aparencia" | "deteccao" | "instalar" }) {
   const [site, setSite] = useState<TipoSite | null>(null);
   const [erro, setErro] = useState<string | null>(null);
   useEffect(() => {
@@ -19,11 +20,13 @@ export function Site({ id, aba }: { id: string; aba: "aparencia" | "instalar" })
   const abas = (
     <nav className="cv-fileira abas-site" aria-label="Partes do site">
       <Link href={`/sites/${id}`} className="cv-chip" aria-current={aba === "aparencia" ? "page" : undefined}>Aparência</Link>
+      <Link href={`/sites/${id}/deteccao`} className="cv-chip" aria-current={aba === "deteccao" ? "page" : undefined}>Detecção</Link>
       <Link href={`/sites/${id}/instalar`} className="cv-chip" aria-current={aba === "instalar" ? "page" : undefined}>Instalar</Link>
     </nav>
   );
   if (erro) return <main className="pagina"><Aviso tipo="erro">{erro}</Aviso><Link href="/">Voltar para meus sites</Link></main>;
   if (!site) return <main className="pagina"><p className="vazio">Carregando…</p></main>;
+  if (aba === "deteccao") return <Deteccao site={site} abas={abas} aoSalvar={setSite} />;
   return aba === "aparencia" ? <Aparencia site={site} abas={abas} aoSalvar={setSite} /> : <Instalar site={site} abas={abas} />;
 }
 
@@ -43,11 +46,13 @@ function Aparencia({ site, abas, aoSalvar }: { site: TipoSite; abas: JSX.Element
   const { enviando, erro, enviar } = useEnvio();
   const salvo = useRef(site);
 
-  const conferir = () => setMudou(!igual(config.current, salvo.current.config) || nome !== salvo.current.nome || dominio !== (salvo.current.dominio ?? ""));
+  /* a aparência não mexe na detecção: ela vem sempre da versão salva (a aba Detecção cuida dela) */
+  const comDeteccaoSalva = (c: ConfigSite): ConfigSite => ({ ...c, deteccao: salvo.current.config.deteccao });
+  const conferir = () => setMudou(!igual(comDeteccaoSalva(config.current), salvo.current.config) || nome !== salvo.current.nome || dominio !== (salvo.current.dominio ?? ""));
   useEffect(conferir, [nome, dominio]);
 
   const salvar = enviar(async () => {
-    const s = await api<TipoSite>("PUT", `/sites/${site.id}`, { nome, dominio, config: config.current });
+    const s = await api<TipoSite>("PUT", `/sites/${site.id}`, { nome, dominio, config: comDeteccaoSalva(config.current) });
     salvo.current = s;
     aoSalvar(s);
     setDominio(s.dominio ?? "");

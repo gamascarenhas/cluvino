@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Loja instalada pelo ID</title>
+<link rel="stylesheet" href="estilo.css">
+<script>window.dataLayer = window.dataLayer || [];</script>
+</head>
+<body>
+<main>
+  <h1>Loja instalada pelo ID</h1>
+  <p>Carrega a configuração salva no app: abra com ?site=ID_DO_SITE.</p>
+  <div class="botoes">
+    <button id="compra" onclick="dataLayer.push({ event: 'purchase', ecommerce: { transaction_id: 'P1', value: 99 } })">Comprar (só pelo dataLayer)</button>
+  </div>
+</main>
+<script>window.cluvino=window.cluvino||function(){(cluvino.q=cluvino.q||[]).push(arguments)};</script>
+<script>
+  // o código de instalação de verdade, com o ID vindo do endereço (só nesta página de teste)
+  var id = new URLSearchParams(location.search).get("site") || "";
+  if (/^[a-z0-9]{8}$/.test(id)) {
+    var s = document.createElement("script");
+    s.src = "{{env "URL_CDN"}}/v1/cluvino.js";
+    s.dataset.site = id;
+    s.async = true;
+    document.body.appendChild(s);
+  }
+</script>
+</body>
+</html>

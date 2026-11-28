@@ -1,5 +1,6 @@
 /* Gera os arquivos do widget em dist/:
-     dist/v1/cluvino.js      o widget que vai no site dos clientes, servido pelo CDN
+     dist/v1/cluvino.js       o widget que vai no site dos clientes, servido pelo CDN
+     dist/v1/cluvino-teste.js o painel do modo de teste (#cluvino-teste), fora da conta do limite
      dist/exemplo-loja.html  uma loja de teste usando o widget (o teste visual usa ela)
    Os endereços da API e do CDN vêm de URL_API e URL_CDN; o build falha sem eles.
    Uso: node scripts/build.mjs [--observar] */
@@ -37,8 +38,8 @@ const conferir = () => {
 };
 
 const opcoes = {
-  entryPoints: ["src/index.ts"],
-  outfile: "dist/v1/cluvino.js",
+  entryPoints: { cluvino: "src/index.ts", "cluvino-teste": "src/teste/painel.ts" },
+  outdir: "dist/v1",
   format: "iife",
   bundle: true,
   minify: true,

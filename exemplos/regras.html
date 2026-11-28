@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Loja com regras</title>
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<main>
+  <h1>Loja com regras</h1>
+  <p>Regras montadas no app: endereço, clique por texto e por seletor, elemento que aparece, tempo e rolagem.</p>
+  <div class="produto">
+    <div>
+      <strong>Tênis Nuvem</strong><br>R$ 249,90
+      <div class="botoes">
+        <button id="comprar">Comprar agora</button>
+        <button id="cupom" class="claro cupom">Aplicar cupom</button>
+        <button id="finalizar" class="claro">Finalizar pedido</button>
+        <button id="obrigado" class="claro" onclick="history.pushState(null, '', location.pathname + '?etapa=obrigado' + location.hash)">Ir para o obrigado</button>
+        <button id="erro" class="claro" onclick="var d = document.createElement('div'); d.className = 'mensagem-erro'; d.textContent = 'Cartão recusado'; document.querySelector('main').appendChild(d)">Pagamento recusado</button>
+      </div>
+    </div>
+  </div>
+  <div class="alto"></div>
+  <p>Fim da página.</p>
+</main>
+<script>window.cluvino=window.cluvino||function(){(cluvino.q=cluvino.q||[]).push(arguments)};</script>
+<script src="{{env "URL_CDN"}}/v1/cluvino.js" data-config='{
+  "comportamento": { "passear": false, "cochilarApos": 0 },
+  "deteccao": { "regras": [
+    { "id": "obrigado", "gatilho": { "tipo": "endereco", "modo": "contem", "valor": "obrigado" }, "evento": "compra", "limite": "pagina" },
+    { "id": "comprar", "gatilho": { "tipo": "clique", "texto": "Comprar" }, "evento": "carrinho", "limite": "pagina" },
+    { "id": "cupom", "gatilho": { "tipo": "clique", "seletor": ".cupom" }, "evento": "cupom", "limite": "sempre" },
+    { "id": "finalizar", "gatilho": { "tipo": "clique", "texto": "finalizar" }, "evento": "novidade", "limite": "visita" },
+    { "id": "erro", "gatilho": { "tipo": "aparece", "seletor": ".mensagem-erro" }, "evento": "erro", "limite": "sempre" },
+    { "id": "tempo", "gatilho": { "tipo": "tempo", "segundos": 2 }, "evento": "chamar", "limite": "pagina" },
+    { "id": "rolagem", "gatilho": { "tipo": "rolagem" }, "evento": "chamar", "limite": "pagina" }
+  ] }
+}' async></script>
+</body>
+</html>

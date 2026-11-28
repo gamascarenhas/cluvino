@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Loja com dataLayer quebrada</title>
+<link rel="stylesheet" href="estilo.css">
+<script>
+  // erro proposital na camada 1: ler a dataLayer lança um erro
+  Object.defineProperty(window, "dataLayer", { get: function () { throw new Error("dataLayer quebrada de propósito"); }, configurable: true });
+</script>
+</head>
+<body>
+<main>
+  <h1>Loja com dataLayer quebrada</h1>
+  <div class="botoes">
+    <button id="comprar">Comprar</button>
+    <button id="cupom" class="claro" data-cluvino-evento="cupom">Cupom</button>
+    <button id="do-site" class="claro" onclick="document.getElementById('resultado').textContent = 'o site segue funcionando'">Botão do próprio site</button>
+  </div>
+  <p id="resultado"></p>
+</main>
+<script>window.cluvino=window.cluvino||function(){(cluvino.q=cluvino.q||[]).push(arguments)};</script>
+<script src="{{env "URL_CDN"}}/v1/cluvino.js" data-config='{
+  "comportamento": { "passear": false, "cochilarApos": 0 },
+  "deteccao": { "regras": [ { "id": "comprar", "gatilho": { "tipo": "clique", "texto": "Comprar" }, "evento": "carrinho", "limite": "sempre" } ] }
+}' async></script>
+</body>
+</html>
