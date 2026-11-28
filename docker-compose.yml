@@ -1,0 +1,122 @@
+# Desenvolvimento: docker compose up
+# Testes:          docker compose run --rm testes
+# Os endereços têm padrão de desenvolvimento (.localhost); um .env (veja .env.exemplo) sobrescreve.
+name: cluvino
+
+x-urls: &urls
+  URL_SITE: ${URL_SITE:-https://cluvino.localhost}
+  URL_APP: ${URL_APP:-https://app.cluvino.localhost}
+  URL_DOCS: ${URL_DOCS:-https://docs.cluvino.localhost}
+  URL_API: ${URL_API:-https://api.cluvino.localhost}
+  URL_CDN: ${URL_CDN:-https://cdn.cluvino.localhost}
+  URL_LOJA: ${URL_LOJA:-https://loja.cluvino.localhost}
+
+# POR QUE: contêiner sem root, sistema de arquivos só de leitura, sem capabilities e sem ganhar privilégio
+# depois de subir. Se um processo for invadido, ele não escreve no sistema nem escala para o host (S8).
+x-endurecido: &endurecido
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  tmpfs: ["/tmp"]
+
+x-node: &node
+  <<: *endurecido
+  build: { context: infra/node }
+  image: cluvino-node-dev
+  user: node
+  working_dir: /repo
+  environment: *urls
+  # o node_modules fica num volume próprio, nunca o da máquina (Windows)
+  volumes: [".:/repo", "node_modules:/repo/node_modules"]
+
+services:
+  # Instala as dependências no volume, sempre com npm ci (lockfile, sem scripts de instalação).
+  deps:
+    <<: *node
+    command: npm ci --no-audit
+    mem_limit: 1g
+    cpus: 2
+
+  widget:
+    <<: *node
+    command: npm run observar -w @cluvino/widget
+    depends_on: { deps: { condition: service_completed_successfully } }
+    mem_limit: 512m
+    cpus: 1
+    healthcheck:
+      test: ["CMD", "node", "-e", "require('fs').accessSync('apps/widget/dist/v1/cluvino.js')"]
+      interval: 2s
+      retries: 60
+
+  app:
+    <<: *node
+    command: npm run dev -w @cluvino/app
+    depends_on: { deps: { condition: service_completed_successfully } }
+    mem_limit: 1g
+    cpus: 2
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:5173/').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+      interval: 2s
+      retries: 60
+
+  proxy:
+    <<: *endurecido
+    build: { context: infra/caddy }
+    image: cluvino-caddy
+    user: caddy
+    environment: *urls
+    # PORTA_HTTP e PORTA_HTTPS mudam só as portas do Windows, se 80 ou 443 já estiverem em uso
+    ports: ["${PORTA_HTTP:-80}:80", "${PORTA_HTTPS:-443}:443"]
+    # porta baixa sem root e sem capability
+    sysctls: { net.ipv4.ip_unprivileged_port_start: 0 }
+    volumes:
+      - ./infra/Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./apps/site/provisorio:/srv/site:ro
+      - ./apps/docs/provisorio:/srv/docs:ro
+      - ./packages/ui/src:/srv/ui:ro
+      - ./apps/widget/dist:/srv/cdn:ro
+      - ./exemplos:/srv/exemplos:ro
+      # a CA local fica num volume nomeado, para não mudar a cada reinício
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      app: { condition: service_healthy }
+      widget: { condition: service_healthy }
+    mem_limit: 256m
+    cpus: 1
+    networks:
+      default:
+        # dentro dos contêineres, os domínios .localhost precisam chegar ao Caddy, e não ao próprio contêiner
+        aliases: [cluvino.localhost, app.cluvino.localhost, docs.cluvino.localhost, api.cluvino.localhost, cdn.cluvino.localhost, loja.cluvino.localhost]
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:2019/config/"]
+      interval: 2s
+      retries: 30
+
+  testes:
+    <<: *endurecido
+    profiles: [testes]
+    # mesma imagem da linha de base visual; outra versão muda pixels
+    image: mcr.microsoft.com/playwright:v1.65.1-noble@sha256:1507cbfc550a63a6b7396791ca4f00df17beb56342d2447b3f106c306f525579
+    user: pwuser
+    working_dir: /repo
+    environment:
+      <<: *urls
+      CI: ${CI:-}
+      npm_config_update_notifier: "false"
+    tmpfs: ["/tmp", "/home/pwuser"]
+    shm_size: 1gb
+    volumes:
+      - .:/repo
+      - node_modules:/repo/node_modules:ro
+      - caddy_data:/data:ro
+    command: npx playwright test -c testes/playwright.config.ts
+    depends_on:
+      proxy: { condition: service_healthy }
+    mem_limit: 4g
+    cpus: 4
+
+volumes:
+  node_modules:
+  caddy_data:
+  caddy_config:

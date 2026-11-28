@@ -4,16 +4,21 @@ Cluvino é um mascote animado que entra no site dos clientes com uma linha de c�
 
 A especificação completa do produto está em [ESPECIFICACAO.md](ESPECIFICACAO.md). A entrega é feita por fases, descritas na seção 15 dela.
 
-## Estado atual: fase 1
+## Estado atual: fase 2
 
 | Pronto | Onde |
 | --- | --- |
-| Código original do zip, só para leitura | `_original/mascote-app/` (fora do git; extraia do `mascote-app.zip`) |
-| Linha de base visual das animações, gravada com o código original | `testes/visual/base/` |
-| Teste visual (Playwright) | `testes/visual/animacoes.spec.ts` |
-| Base de segurança da cadeia de suprimentos | `.npmrc`, `.github/`, `SECURITY.md`, `scripts/hooks/pre-commit` |
+| O personagem (núcleo), com o nome Cluvino | `packages/nucleo` |
+| A `ConfigSite` e o `normalizar()` | `packages/config` |
+| Identidade comum (cores e classes `cv-`) | `packages/ui` |
+| O widget, que gera `dist/v1/cluvino.js` e mostra o tamanho com gzip | `apps/widget` |
+| O app, que por enquanto só mostra o configurador | `apps/app` |
+| Site e docs: páginas provisórias (as de verdade saem nas fases 7 e 8) | `apps/site/provisorio`, `apps/docs/provisorio` |
+| Loja de exemplo | `exemplos/` |
+| Docker, Caddy, domínios `.localhost` e cabeçalhos de segurança | `docker-compose.yml`, `infra/` |
+| Testes visuais e de ponta a ponta | `testes/` |
 
-As próximas fases montam o monorepo, o Docker, a API, o app, o site e a documentação.
+A API, o banco e o e-mail entram na fase 3. Até lá, `api.cluvino.localhost` e `app.cluvino.localhost/api/*` respondem 503.
 
 ## Requisitos
 
@@ -21,28 +26,95 @@ As próximas fases montam o monorepo, o Docker, a API, o app, o site e a documen
 - Git Bash (no Windows)
 - Node 24.22.1 ou mais novo, só se for rodar algo fora do Docker
 
-## Primeiros passos depois de clonar
+## Subir tudo
 
 ```bash
-# 1. extrair o código original (só leitura, fica fora do git)
-unzip mascote-app.zip -d _original
-
-# 2. instalar o hook que barra segredos no commit
-sh scripts/instalar-hooks.sh
-
-# 3. compilar o original, para o teste visual ter o que comparar
-ANTES=$(date -u -d '7 days ago' +%Y-%m-%dT%H:%M:%SZ)
-MSYS_NO_PATHCONV=1 docker run --rm -v "$PWD/_original/mascote-app:/w" -w /w \
-  node:24.22.1-bookworm-slim@sha256:be8204d4bd327363357f532187b752ff62759c31bedf98e9e18fc08c9cbd605c \
-  sh -c "npm install --ignore-scripts --no-audit --before=$ANTES && npm run build"
-
-# 4. rodar o teste visual
-sh scripts/teste-visual.sh
+docker compose up
 ```
 
-O passo 3 usa `npm install` porque o zip não traz `package-lock.json`. Ele roda com `--ignore-scripts` e `--before` de 7 dias, e o resultado é idêntico byte a byte ao `dist/v1/mascote.js` que vem no zip.
+| Endereço | O que é |
+| --- | --- |
+| https://cluvino.localhost | site (provisório) |
+| https://app.cluvino.localhost | app, com o configurador |
+| https://docs.cluvino.localhost | docs (provisória) |
+| https://api.cluvino.localhost | API (fase 3) |
+| https://cdn.cluvino.localhost/v1/cluvino.js | o widget |
+| https://loja.cluvino.localhost | loja de exemplo, só em desenvolvimento |
 
-## Teste visual das animações
+Salvar um arquivo recarrega o app e reconstrói o widget sozinho.
+
+**Se as portas 80 ou 443 já estiverem em uso** por outro projeto, mude só as portas do Windows:
+
+```bash
+PORTA_HTTP=8080 PORTA_HTTPS=8443 docker compose up
+# e abra https://app.cluvino.localhost:8443
+```
+
+Nesse caso a recarga automática do app pelo navegador pode não funcionar, porque ela espera a porta 443.
+
+### Confiar no certificado local
+
+O Caddy cria uma autoridade certificadora local, guardada no volume `caddy_data`, que não muda entre reinícios. Para o navegador confiar nela no Windows:
+
+```bash
+docker compose cp proxy:/data/caddy/pki/authorities/local/root.crt ./caddy-raiz.crt
+certutil.exe -user -addstore Root caddy-raiz.crt
+rm caddy-raiz.crt
+```
+
+Feche e abra o navegador. O Firefox usa a lista do Windows se `security.enterprise_roots.enabled` estiver como `true` em `about:config`.
+
+### Domínios `.localhost`
+
+O Chrome, o Edge e o Firefox mandam qualquer `*.localhost` para a sua máquina sozinhos. Se algum outro programa não resolver, acrescente esta linha ao `C:\Windows\System32\drivers\etc\hosts`, como administrador:
+
+```
+127.0.0.1 cluvino.localhost app.cluvino.localhost docs.cluvino.localhost api.cluvino.localhost cdn.cluvino.localhost loja.cluvino.localhost
+```
+
+### Como os contêineres rodam
+
+| Serviço | O que faz |
+| --- | --- |
+| `deps` | instala as dependências com `npm ci` num volume próprio, e termina |
+| `widget` | build do `cluvino.js` em modo de observação |
+| `app` | servidor de desenvolvimento do Vite |
+| `proxy` | Caddy: HTTPS local, domínios e cabeçalhos de segurança |
+| `testes` | Playwright; só sobe com `docker compose run --rm testes` |
+
+Todos rodam sem root, com sistema de arquivos só de leitura, `cap_drop: [ALL]`, `no-new-privileges` e limites de memória e CPU. Só o `proxy` expõe portas. O `scripts/conferir-compose.mjs` confere isso no CI.
+
+No Windows, o `node_modules` fica num volume do Docker, e não na pasta do projeto. O Vite observa os arquivos por varredura, porque a observação nativa falha em pastas montadas.
+
+## Variáveis de ambiente
+
+Veja o [.env.exemplo](.env.exemplo). Em desenvolvimento nada é obrigatório: o compose já traz os endereços `.localhost`. Para mudar algum, copie para `.env`. O `.env` nunca entra no git.
+
+| Variável | Para quê |
+| --- | --- |
+| `URL_SITE`, `URL_APP`, `URL_DOCS`, `URL_API`, `URL_CDN` | endereços de cada parte. Nenhum endereço fica escrito no código |
+| `URL_LOJA` | a loja de exemplo, só em desenvolvimento |
+| `PORTA_HTTP`, `PORTA_HTTPS` | portas do Windows, se 80 ou 443 estiverem ocupadas |
+| `CABECALHO_CSP` | `Content-Security-Policy` em produção. Em desenvolvimento vale o `Content-Security-Policy-Report-Only`, porque o Vite injeta scripts para recarregar a página |
+
+As variáveis de banco, sessão e IA entram nas fases 3 e 6.
+
+## Testes
+
+```bash
+docker compose run --rm testes
+```
+
+Roda tudo dentro do Docker, pelos domínios `.localhost`. O certificado local é aceito com `ignoreHTTPSErrors` do Playwright, e não montando a autoridade certificadora no navegador. Dentro do Docker, o Chromium é apontado para o Caddy com `--host-resolver-rules`, porque ele resolve `*.localhost` sozinho para a própria máquina.
+
+| Grupo | O que confere |
+| --- | --- |
+| visual (`computador`, `celular`) | as animações batem pixel a pixel com a linha de base gravada antes da troca de nome |
+| `e2e` | cada domínio por HTTPS e o redirecionamento de HTTP; CSP e demais cabeçalhos no app, no site e na docs; o CDN serve o `cluvino.js` com os cabeçalhos certos e nada fora de `/v1`; o configurador abre com a prévia; a loja carrega o Cluvino e ele reage à compra; `cluvino(...)` chamado antes de o script carregar funciona |
+
+O build do widget falha se o `cluvino.js` passar de 35 KB com gzip.
+
+### Teste visual das animações
 
 O teste captura cada humor (`HUMORES`) e cada evento (`EVENTOS_PADRAO`) nos instantes 0, 300 e 1200 ms depois do comando, em computador (1280 px) e celular (390 px). São 144 capturas da região do widget, comparadas pixel a pixel (`maxDiffPixels: 0`).
 
@@ -52,17 +124,54 @@ Para as capturas serem iguais a cada execução, o teste controla o tempo, mas n
 - `performance.now()` e `requestAnimationFrame` derivados do `Date.now()` falso (o `performance.now()` falso começa com um deslocamento que varia a cada execução);
 - `Math.random` com semente fixa;
 - linha do tempo de animações do Chromium parada (CDP `Animation.setPlaybackRate 0`), com as animações da Web Animations API e as transições CSS posicionadas pelo relógio falso;
-- **sem** `reducedMotion: "reduce"`, porque o mascote desliga as animações nesse modo.
+- **sem** `reducedMotion: "reduce"`, porque o Cluvino desliga as animações nesse modo.
 
 A imagem do Playwright é fixa (`v1.65.1-noble`, por digest). Imagem ou fonte diferente muda pixels.
 
 ```bash
-sh scripts/teste-visual.sh                      # compara com a linha de base
+sh scripts/teste-visual.sh                      # só o visual
 sh scripts/teste-visual.sh --repeat-each 4      # confere que é estável
 sh scripts/teste-visual.sh -g "evento compra"   # um caso só
 ```
 
-Na fase 2, depois da troca de nome, o mesmo teste roda contra o build do `apps/widget`, com `PREFIXO=cluvino` e `PASTA_VISUAL` apontando para o novo `dist/`. Ele precisa passar **sem** regravar nenhuma captura.
+A linha de base foi gravada com o código original do zip (fase 1). Para rodar contra ele de novo:
+
+```bash
+unzip mascote-app.zip -d _original
+ANTES=$(date -u -d '7 days ago' +%Y-%m-%dT%H:%M:%SZ)
+MSYS_NO_PATHCONV=1 docker run --rm -v "$PWD/_original/mascote-app:/w" -w /w \
+  node:24.22.1-bookworm-slim@sha256:be8204d4bd327363357f532187b752ff62759c31bedf98e9e18fc08c9cbd605c \
+  sh -c "npm install --ignore-scripts --no-audit --before=$ANTES && npm run build"
+PASTA_VISUAL=_original/mascote-app/dist PREFIXO=mascote sh scripts/teste-visual.sh
+```
+
+O original usa `npm install` porque o zip não traz `package-lock.json`. Ele roda com `--ignore-scripts` e `--before` de 7 dias, e o resultado é idêntico byte a byte ao `dist/v1/mascote.js` do zip.
+
+**Nunca regrave a linha de base** (`--update-snapshots`) para fazer um teste passar. Ela é o que garante que as animações não mudaram.
+
+## Monorepo
+
+```
+packages/nucleo   o personagem (React; no widget o Preact entra no lugar)
+packages/config   a ConfigSite: tipos, padrão, normalizar
+packages/ui       CSS comum: variáveis e classes cv-
+apps/widget       gera dist/v1/cluvino.js com esbuild
+apps/app          app do cliente (Vite + React)
+apps/site         site institucional (Astro, fase 7)
+apps/docs         documentação (Astro Starlight, fase 8)
+infra/            Caddyfile e Dockerfiles
+exemplos/         lojas de teste, em loja.cluvino.localhost
+testes/           Playwright
+```
+
+Os pacotes não têm passo de build: cada um exporta o TypeScript direto, e quem usa compila. As importações são de mão única: `nucleo` não importa nenhum pacote interno, `config` só importa `nucleo` e `widget` importa os dois. O app importa os três, inclusive o `montar` do widget para a prévia.
+
+```bash
+npm run tipos          # tsc --noEmit em cada workspace
+npm run build:widget   # precisa de URL_API e URL_CDN
+```
+
+O componente se chama `Cluvino`, e `Mascote` continua exportado como apelido para não quebrar o que já existe.
 
 ## Graphify
 
@@ -90,7 +199,7 @@ graphify explain "ConfigSite"
 graphify update .         # atualiza o grafo depois de mudar código
 ```
 
-No Claude Code, `/graphify .` refaz o grafo inteiro. O `graphify-out/` fica fora do git: é gerado de novo em cada máquina. O código original foi mapeado com `/graphify _original/mascote-app --no-gitignore`.
+No Claude Code, `/graphify .` refaz o grafo inteiro. O `graphify-out/` fica fora do git: é gerado de novo em cada máquina.
 
 ## unslop (revisão de design de interface)
 
@@ -112,9 +221,15 @@ Cadeia de suprimentos (seção S1 da especificação):
 - `.npmrc` com `ignore-scripts=true`, `save-exact=true`, `min-release-age=7` (nada publicado há menos de 7 dias) e `engine-strict=true`.
 - Instalação sempre com `npm ci`, nunca `npm install`, no Docker e no CI.
 - `engines.node` em `>=24.22.1`, por causa da CVE-2026-111497.
-- CI (`.github/workflows/ci.yml`): gitleaks no histórico inteiro, `npm ci`, `npm audit --audit-level=high` e `npm audit signatures`. Ações fixadas por SHA e `permissions: contents: read`.
+- Imagens base fixadas por versão e digest. A imagem Node aplica as correções do Debian e troca o npm embutido por uma versão corrigida. O Caddy é compilado com `golang.org/x/net` corrigido, até sair uma versão oficial com a correção.
+- CI (`.github/workflows/ci.yml`): gitleaks no histórico inteiro; `npm ci`, `npm audit --audit-level=high` e `npm audit signatures`; tipos e build do widget; endurecimento do compose; Trivy nas imagens; testes visuais e de ponta a ponta. Ações fixadas por SHA e `permissions: contents: read`.
+- O Trivy roda por imagem fixada por digest, e não pela `trivy-action`: em março de 2026 as versões 0.69.4 a 0.69.6 e as tags da action foram adulteradas.
 - Dependabot para npm, Docker, Docker Compose e GitHub Actions, agrupado e com espera de 7 dias.
 - Hook de pre-commit com gitleaks (`sh scripts/instalar-hooks.sh`).
+
+Navegador (S7): CSP sem `unsafe-inline` e sem `unsafe-eval` em `script-src` e com `frame-ancestors 'none'` no app, no site e na docs, mais `nosniff`, `Referrer-Policy` e `Permissions-Policy`. O app tem `Cross-Origin-Opener-Policy` e envia relatos de violação (`report-to`). Em `style-src` o `'unsafe-inline'` é risco aceito, porque o Cluvino anima por estilos inline. O HSTS entra só em produção (fase 9).
+
+Widget (S6): o CSS do Shadow DOM entra por `adoptedStyleSheets`, então o widget funciona em sites com CSP rígida. O `cluvino.js` sai com `Content-Type: text/javascript; charset=utf-8`, `nosniff` e `Cross-Origin-Resource-Policy: cross-origin`.
 
 Antes de adicionar um pacote:
 

@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Loja de exemplo</title>
+<style>
+  body { margin: 0; font: 16px/1.5 system-ui, sans-serif; background: #fafafa; color: #222; }
+  main { max-width: 720px; margin: 0 auto; padding: 32px 20px 160px; }
+  .produto { display: flex; gap: 20px; align-items: center; background: #fff; border-radius: 16px; padding: 20px; }
+  .foto { width: 120px; height: 120px; border-radius: 12px; background: #ffe1d6; display: grid; place-items: center; font-size: 48px; flex: none; }
+  .botoes { display: flex; gap: 8px; overflow-x: auto; margin-top: 12px; }
+  button { border: 0; border-radius: 10px; padding: 10px 14px; background: #222; color: #fff; font: inherit; cursor: pointer; white-space: nowrap; }
+  button.claro { background: #eee; color: #222; }
+  @media (max-width: 560px) { .produto { flex-direction: column; align-items: stretch; } .foto { width: 100%; } }
+</style>
+</head>
+<body>
+<!-- Loja de exemplo em loja.cluvino.localhost (só desenvolvimento e testes). Carrega o widget do CDN,
+     como qualquer cliente. O endereço do CDN vem de URL_CDN pelo "templates" do Caddy. -->
+<main>
+  <h1>Loja de exemplo</h1>
+  <p>Esta página é um site de cliente comum, só com o código de instalação.</p>
+  <div class="produto">
+    <div class="foto">👟</div>
+    <div>
+      <strong>Tênis Nuvem</strong><br>R$ 249,90
+      <div class="botoes">
+        <button onclick="cluvino('evento', 'compra')">Comprar</button>
+        <button class="claro" onclick="cluvino('evento', 'carrinho')">Carrinho</button>
+        <button class="claro" onclick="cluvino('evento', 'erro')">Erro</button>
+        <button class="claro" onclick="cluvino('passear')">Passear</button>
+      </div>
+    </div>
+  </div>
+</main>
+
+<script>window.cluvino=window.cluvino||function(){(cluvino.q=cluvino.q||[]).push(arguments)};</script>
+<script src="{{env "URL_CDN"}}/v1/cluvino.js" data-config='{"personagem":{"forma":"bolha","cor":"azul","chapeu":"coroa"}}' async></script>
+</body>
+</html>

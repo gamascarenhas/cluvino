@@ -11,10 +11,10 @@
      do tempo de animações do Chromium parada pelo CDP.
    Nada disso muda o código do widget: só o ambiente do teste.
 
-   PREFIXO: "mascote" para o original, "cluvino" depois da troca de nome (fase 2). */
+   PREFIXO: "cluvino" (padrão); "mascote" para rodar contra o build do zip original. */
 import { test, expect, type Page } from "@playwright/test";
 
-const PREFIXO = process.env.PREFIXO ?? "mascote";
+const PREFIXO = process.env.PREFIXO ?? "cluvino";
 
 // Copiados de src/nucleo/Mascote.tsx (HUMORES) e src/config/eventos.ts (EVENTOS_PADRAO) do zip.
 const HUMORES = ["normal", "feliz", "pulando", "agradecido", "chamando", "atento", "digitando", "pensativo", "confuso", "cumplice", "surpreso", "triste", "sonolento"];

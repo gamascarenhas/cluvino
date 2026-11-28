@@ -2,13 +2,22 @@
   "name": "cluvino",
   "private": true,
   "type": "module",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
   "engines": {
     "node": ">=24.22.1"
   },
   "scripts": {
-    "teste:visual": "playwright test -c testes/playwright.config.ts"
+    "tipos": "npm run tipos --workspaces --if-present",
+    "build:widget": "npm run build -w @cluvino/widget",
+    "teste": "playwright test -c testes/playwright.config.ts"
   },
   "devDependencies": {
-    "@playwright/test": "1.65.1"
+    "@playwright/test": "1.65.1",
+    "@types/react": "18.3.31",
+    "@types/react-dom": "18.3.7",
+    "typescript": "5.9.3"
   }
 }

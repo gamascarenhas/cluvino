@@ -1,0 +1,5 @@
+{
+  "name": "@cluvino/ui",
+  "private": true,
+  "exports": { "./ui.css": "./src/ui.css" }
+}

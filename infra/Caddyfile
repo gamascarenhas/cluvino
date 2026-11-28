@@ -1,0 +1,105 @@
+# Roteamento dos domínios do Cluvino. Os endereços vêm do ambiente (URL_*); nada fica escrito aqui.
+# Em desenvolvimento são os .localhost, com HTTPS local (tls internal). A loja de exemplo só existe em dev.
+{
+	local_certs
+	servers {
+		# POR QUE: tempos máximos contra Slowloris (conexões que mandam o cabeçalho ou o corpo bem devagar) (S9).
+		timeouts {
+			read_header 10s
+			read_body 30s
+			write 60s
+			idle 2m
+		}
+		max_header_size 32KB
+	}
+}
+
+# Cabeçalhos de segurança comuns (S7).
+(seguranca) {
+	header {
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=()"
+		-Server
+	}
+}
+
+# Identidade comum (packages/ui) em /ui/ no site e na docs.
+(ui) {
+	handle_path /ui/* {
+		root * /srv/ui
+		file_server
+	}
+}
+
+# POR QUE: CSP sem 'unsafe-inline' e sem 'unsafe-eval' em script-src, contra XSS; frame-ancestors 'none' contra clickjacking.
+# Em style-src o 'unsafe-inline' é risco aceito: o Cluvino anima por estilos inline (S7).
+# Em dev, o Vite injeta scripts para recarregar a página, então o cabeçalho é o Report-Only;
+# em produção CABECALHO_CSP vale Content-Security-Policy.
+{$URL_APP} {
+	import seguranca
+	header {
+		{$CABECALHO_CSP:Content-Security-Policy-Report-Only} "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; report-to csp"
+		Reporting-Endpoints `csp="/api/csp"`
+		Cross-Origin-Opener-Policy same-origin
+	}
+	handle /api/* {
+		header Content-Type "application/json; charset=utf-8"
+		respond `{"erro":"A API ainda não existe."}` 503
+	}
+	handle {
+		reverse_proxy app:5173
+	}
+}
+
+{$URL_SITE} {
+	import seguranca
+	header {$CABECALHO_CSP:Content-Security-Policy-Report-Only} "default-src 'self'; script-src 'self' {$URL_CDN}; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' {$URL_API}; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
+	import ui
+	handle {
+		root * /srv/site
+		file_server
+	}
+}
+
+{$URL_DOCS} {
+	import seguranca
+	header {$CABECALHO_CSP:Content-Security-Policy-Report-Only} "default-src 'self'; script-src 'self' {$URL_CDN}; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' {$URL_API}; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
+	import ui
+	handle {
+		root * /srv/docs
+		file_server
+	}
+}
+
+# Rotas públicas /v1 do widget. Provisória até a API existir (fase 3).
+{$URL_API} {
+	import seguranca
+	header Content-Type "application/json; charset=utf-8"
+	respond `{"erro":"A API ainda não existe."}` 503
+}
+
+# O cluvino.js do site dos clientes (S6).
+{$URL_CDN} {
+	import seguranca
+	# só o que está em /v1 é público; o resto do dist (como a loja de exemplo) não sai daqui
+	@fora not path /v1/*
+	respond @fora 404
+	@js path *.js
+	header @js Content-Type "text/javascript; charset=utf-8"
+	header {
+		Cross-Origin-Resource-Policy cross-origin
+		Access-Control-Allow-Origin *
+		Cache-Control "public, max-age=300"
+	}
+	root * /srv/cdn
+	file_server
+}
+
+# Loja de exemplo para testar a detecção. Só em desenvolvimento e testes.
+{$URL_LOJA} {
+	root * /srv/exemplos
+	# troca {{env "URL_CDN"}} nas páginas pelo endereço do CDN
+	templates
+	file_server
+}

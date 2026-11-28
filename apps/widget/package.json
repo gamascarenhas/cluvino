@@ -1,0 +1,19 @@
+{
+  "name": "@cluvino/widget",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./montar": "./src/montar.tsx"
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "observar": "node scripts/build.mjs --observar",
+    "tipos": "tsc --noEmit -p ."
+  },
+  "dependencies": {
+    "@cluvino/config": "*",
+    "@cluvino/nucleo": "*",
+    "esbuild": "0.28.2",
+    "preact": "10.29.8"
+  }
+}

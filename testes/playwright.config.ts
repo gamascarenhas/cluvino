@@ -1,23 +1,37 @@
 import { defineConfig } from "@playwright/test";
 
-/* Testes visuais das animações.
-   PASTA_VISUAL: pasta com o exemplo-loja.html e o v1/<prefixo>.js a comparar.
-   Na fase 1 é o build do zip original; da fase 2 em diante, o dist do apps/widget. */
-const pasta = process.env.PASTA_VISUAL ?? "_original/mascote-app/dist";
+/* Dois grupos de teste:
+   - visual (projetos "computador" e "celular"): as animações, contra um servidor estático local.
+     PASTA_VISUAL: pasta com o exemplo-loja.html e o v1/<prefixo>.js a comparar.
+     Padrão: o dist do apps/widget. A linha de base foi gravada com o build do zip original (fase 1).
+   - e2e: tudo rodando no Docker, pelos domínios .localhost (docker compose run --rm testes).
+     O certificado é do "tls internal" do Caddy; o Playwright usa ignoreHTTPSErrors (veja o README). */
+const pasta = process.env.PASTA_VISUAL ?? "apps/widget/dist";
 const porta = 4173;
+const visual = { testDir: "visual", use: { baseURL: `http://127.0.0.1:${porta}` } };
 
 export default defineConfig({
-  testDir: "visual",
   // As capturas da linha de base ficam com nomes fixos, sem sufixo de sistema ou navegador.
   snapshotPathTemplate: "{testDir}/base/{arg}{ext}",
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   reporter: [["list"]],
   expect: { toHaveScreenshot: { maxDiffPixels: 0, animations: "allow", caret: "hide", scale: "css" } },
-  use: { baseURL: `http://127.0.0.1:${porta}`, deviceScaleFactor: 1, browserName: "chromium" },
+  use: { deviceScaleFactor: 1, browserName: "chromium" },
   projects: [
-    { name: "computador", use: { viewport: { width: 1280, height: 800 } } },
-    { name: "celular", use: { viewport: { width: 390, height: 844 } } },
+    { name: "computador", ...visual, use: { ...visual.use, viewport: { width: 1280, height: 800 } } },
+    { name: "celular", ...visual, use: { ...visual.use, viewport: { width: 390, height: 844 } } },
+    {
+      name: "e2e",
+      testDir: "e2e",
+      use: {
+        ignoreHTTPSErrors: true,
+        viewport: { width: 1280, height: 800 },
+        // O Chromium manda todo *.localhost para 127.0.0.1 sem perguntar ao DNS. Dentro do Docker,
+        // esses nomes precisam ir para o Caddy (o serviço "proxy").
+        launchOptions: { args: ["--host-resolver-rules=MAP *.localhost proxy, MAP localhost proxy, MAP cluvino.localhost proxy"] },
+      },
+    },
   ],
   webServer: {
     command: `node testes/servidor-estatico.mjs ${pasta} ${porta}`,

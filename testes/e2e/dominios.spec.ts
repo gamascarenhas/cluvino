@@ -1,0 +1,91 @@
+/* Fase 2: domínios .localhost, cabeçalhos de segurança (S7), CDN do widget (S6), configurador e loja.
+   Roda dentro do Docker: docker compose run --rm testes */
+import { test, expect } from "@playwright/test";
+
+const url = (nome: string) => {
+  const v = process.env[nome];
+  if (!v) throw new Error(`falta ${nome}`);
+  return v;
+};
+const APP = url("URL_APP"), SITE = url("URL_SITE"), DOCS = url("URL_DOCS"), API = url("URL_API"), CDN = url("URL_CDN"), LOJA = url("URL_LOJA");
+
+test("cada domínio responde por HTTPS", async ({ request }) => {
+  for (const u of [SITE, DOCS, APP, LOJA]) expect((await request.get(u)).status(), u).toBe(200);
+  expect((await request.get(`${CDN}/v1/cluvino.js`)).status()).toBe(200);
+  const api = await request.get(`${API}/v1/sites/abc.json`);
+  expect(api.status()).toBe(503);
+  expect(api.headers()["content-type"]).toContain("application/json");
+});
+
+test("HTTP redireciona para HTTPS", async ({ request }) => {
+  const r = await request.get(APP.replace("https://", "http://"), { maxRedirects: 0 });
+  expect(r.status()).toBe(308);
+  expect(r.headers()["location"]).toBe(`${APP}/`);
+});
+
+for (const [nome, endereco] of [["app", APP], ["site", SITE], ["docs", DOCS]] as const) {
+  test(`cabeçalhos de segurança: ${nome}`, async ({ request }) => {
+    const h = (await request.get(endereco)).headers();
+    // em dev a CSP é Report-Only (o Vite injeta scripts); em produção, Content-Security-Policy
+    const csp = h["content-security-policy"] ?? h["content-security-policy-report-only"];
+    expect(csp, "CSP").toBeTruthy();
+    const scriptSrc = csp.split(";").map((s) => s.trim()).find((s) => s.startsWith("script-src"))!;
+    expect(scriptSrc).not.toContain("unsafe-inline");
+    expect(scriptSrc).not.toContain("unsafe-eval");
+    expect(csp).toContain("frame-ancestors 'none'");
+    expect(csp).toContain("object-src 'none'");
+    expect(h["x-content-type-options"]).toBe("nosniff");
+    expect(h["referrer-policy"]).toBe("strict-origin-when-cross-origin");
+    expect(h["permissions-policy"]).toBe("camera=(), microphone=(), geolocation=(), payment=()");
+    expect(h["server"]).toBeUndefined();
+    if (nome === "app") {
+      expect(h["cross-origin-opener-policy"]).toBe("same-origin");
+      expect(csp).toContain("report-to csp");
+      expect(h["reporting-endpoints"]).toContain("csp=");
+    }
+  });
+}
+
+test("o CDN serve o cluvino.js com os cabeçalhos certos e nada fora de /v1", async ({ request }) => {
+  const r = await request.get(`${CDN}/v1/cluvino.js`);
+  const h = r.headers();
+  expect(h["content-type"]).toBe("text/javascript; charset=utf-8");
+  expect(h["x-content-type-options"]).toBe("nosniff");
+  expect(h["cross-origin-resource-policy"]).toBe("cross-origin");
+  expect(h["cache-control"]).toBe("public, max-age=300");
+  expect((await r.body()).length).toBeGreaterThan(10_000);
+  expect((await request.get(`${CDN}/exemplo-loja.html`)).status()).toBe(404);
+});
+
+test("o configurador abre no app com a prévia do Cluvino", async ({ page }) => {
+  const erros: string[] = [];
+  page.on("pageerror", (e) => erros.push(e.message));
+  await page.goto(APP);
+  await expect(page.getByRole("heading", { name: "Seu Cluvino" })).toBeVisible();
+  // a prévia monta o mesmo widget do site do cliente
+  await expect(page.locator(".previa cluvino-widget")).toHaveCount(1);
+  await expect(page.locator(".previa .cluvino-caixa")).toBeVisible();
+  // o código de instalação aponta para o CDN configurado
+  await expect(page.locator("pre").first()).toContainText(`${CDN}/v1/cluvino.js`);
+  expect(erros).toEqual([]);
+});
+
+test("a loja de exemplo carrega o Cluvino do CDN e ele reage à compra", async ({ page }) => {
+  await page.goto(LOJA);
+  const cluvino = page.locator("svg.cluvino");
+  await expect(cluvino).toBeVisible();
+  await expect(cluvino).toHaveAttribute("data-humor", "normal");
+  await page.getByRole("button", { name: "Comprar" }).click();
+  await expect(cluvino).toHaveAttribute("data-humor", "pulando");
+});
+
+test("cluvino() chamado antes de o script carregar entra na fila e funciona", async ({ page }) => {
+  // segura o cluvino.js até a página já ter chamado cluvino("humor", ...)
+  let soltar!: () => void;
+  const pronto = new Promise<void>((r) => (soltar = r));
+  await page.route("**/v1/cluvino.js", async (rota) => { await pronto; await rota.continue(); });
+  await page.goto(LOJA, { waitUntil: "domcontentloaded" });
+  await page.evaluate(() => (window as unknown as { cluvino: (...a: unknown[]) => void }).cluvino("humor", "triste"));
+  soltar();
+  await expect(page.locator("svg.cluvino")).toHaveAttribute("data-humor", "triste");
+});

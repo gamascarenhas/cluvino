@@ -1,0 +1,18 @@
+{
+  "name": "@cluvino/app",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "tipos": "tsc --noEmit -p ."
+  },
+  "dependencies": {
+    "@cluvino/config": "*",
+    "@cluvino/nucleo": "*",
+    "@cluvino/widget": "*",
+    "react": "18.3.1",
+    "react-dom": "18.3.1",
+    "vite": "8.3.8"
+  }
+}
