@@ -1,6 +1,7 @@
 /* Fase 2: domínios .localhost, cabeçalhos de segurança (S7), CDN do widget (S6), configurador e loja.
    Roda dentro do Docker: docker compose run --rm testes */
 import { test, expect } from "@playwright/test";
+import { contaPronta } from "../api/ajuda";
 
 const url = (nome: string) => {
   const v = process.env[nome];
@@ -57,16 +58,20 @@ test("o CDN serve o cluvino.js com os cabeçalhos certos e nada fora de /v1", as
   expect((await request.get(`${CDN}/exemplo-loja.html`)).status()).toBe(404);
 });
 
-test("o configurador abre no app com a prévia do Cluvino", async ({ page }) => {
+test("o configurador abre no app com a prévia do Cluvino", async ({ browser }) => {
+  const { ctx } = await contaPronta();
+  const site = await (await ctx.post("/api/sites", { data: { nome: "Prévia" } })).json();
+  const page = await (await browser.newContext({ storageState: await ctx.storageState(), ignoreHTTPSErrors: true })).newPage();
   const erros: string[] = [];
   page.on("pageerror", (e) => erros.push(e.message));
-  await page.goto(APP);
-  await expect(page.getByRole("heading", { name: "Seu Cluvino" })).toBeVisible();
+  await page.goto(`${APP}/sites/${site.id}`);
+  await expect(page.getByRole("heading", { name: "Prévia" })).toBeVisible();
   // a prévia monta o mesmo widget do site do cliente
   await expect(page.locator(".previa cluvino-widget")).toHaveCount(1);
   await expect(page.locator(".previa .cluvino-caixa")).toBeVisible();
   // o código de instalação aponta para o CDN configurado
   await expect(page.locator("pre").first()).toContainText(`${CDN}/v1/cluvino.js`);
+  await expect(page.locator("pre").first()).toContainText(`data-site="${site.id}"`);
   expect(erros).toEqual([]);
 });
 

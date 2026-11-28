@@ -1,0 +1,107 @@
+/* App do cliente (fase 4): conta, meus sites, aparência, instalar e conta; e a tela de 390 px. */
+import { expect, test, type Page } from "@playwright/test";
+import { APP, contaPronta, lerEmail, novaSenha, novoEmail, tokenDoLink } from "../api/ajuda";
+
+test("criar conta, montar o Cluvino, salvar e ver na lista", async ({ page }) => {
+  const email = novoEmail(), senha = novaSenha();
+  await page.goto(APP);
+  await expect(page).toHaveURL(/\/entrar/);
+  await page.getByRole("link", { name: "Criar meu Cluvino" }).click();
+  await page.getByLabel("Seu nome").fill("Ana");
+  await page.getByLabel("E-mail").fill(email);
+  await page.getByLabel("Senha").fill(senha);
+  await page.getByRole("button", { name: "Criar conta" }).click();
+  await expect(page.getByText("mandamos um link de confirmação")).toBeVisible();
+
+  const { base, token } = tokenDoLink((await lerEmail(email, "Confirme")).texto, "/conta/verificar");
+  await page.goto(`${base}#${token}`);
+  await expect(page.getByText("E-mail confirmado.")).toBeVisible();
+  // o token some da barra de endereço
+  expect(page.url()).not.toContain(token);
+
+  await page.goto(`${APP}/entrar`);
+  await page.getByLabel("E-mail").fill(email);
+  await page.getByLabel("Senha").fill(senha);
+  await page.getByRole("button", { name: "Entrar" }).click();
+  await expect(page.getByRole("heading", { name: "Meus sites" })).toBeVisible();
+
+  await page.getByRole("button", { name: "Novo site" }).click();
+  await expect(page).toHaveURL(/\/sites\/[23456789a-z]{8}$/);
+  await page.getByLabel("Nome", { exact: true }).fill("Loja da Ana");
+  await page.getByLabel("Domínio").fill("lojadaana.com.br");
+  await page.locator("button.forma", { hasText: "Bolha" }).click();
+  await expect(page.getByText("Mudanças não salvas")).toBeVisible();
+
+  // o rascunho sobrevive a recarregar a página
+  await page.reload();
+  await expect(page.locator("button.forma", { hasText: "Bolha" })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByText("Mudanças não salvas")).toBeVisible();
+  await page.getByLabel("Nome", { exact: true }).fill("Loja da Ana");
+  await page.getByLabel("Domínio").fill("lojadaana.com.br");
+
+  await page.getByRole("button", { name: "Salvar" }).click();
+  await expect(page.getByText(/Salvo às/)).toBeVisible();
+  await expect(page.getByText("Mudanças não salvas")).toHaveCount(0);
+
+  await page.getByRole("link", { name: "Meus sites", exact: true }).click();
+  const item = page.locator(".item-site", { hasText: "Loja da Ana" });
+  await expect(item).toBeVisible();
+  await expect(item).toContainText("lojadaana.com.br");
+  await expect(item.locator("svg.cluvino")).toBeVisible();
+  const sites = await (await page.request.get(`${APP}/api/sites`)).json();
+  expect(sites[0].config.personagem.forma).toBe("bolha");
+
+  // Instalar mostra o código com o ID do site
+  await item.getByRole("link", { name: "Abrir", exact: true }).click();
+  await page.getByRole("link", { name: "Instalar" }).click();
+  await expect(page.locator("pre.codigo")).toContainText(`data-site="${sites[0].id}"`);
+  await page.getByRole("button", { name: "Verificar instalação" }).click();
+  await expect(page.getByText("Ainda não vimos o Cluvino no seu site.")).toBeVisible();
+});
+
+test("duplicar e apagar site pela lista", async ({ browser }) => {
+  const { ctx } = await contaPronta();
+  await ctx.post("/api/sites", { data: { nome: "Original" } });
+  const page = await (await browser.newContext({ storageState: await ctx.storageState(), ignoreHTTPSErrors: true })).newPage();
+  await page.goto(APP);
+  await page.getByRole("button", { name: "Duplicar" }).click();
+  await expect(page.locator(".item-site", { hasText: "Original (cópia)" })).toBeVisible();
+  await page.locator(".item-site", { hasText: "Original (cópia)" }).getByRole("button", { name: "Apagar" }).click();
+  await page.getByRole("button", { name: "Apagar de vez" }).click();
+  await expect(page.locator(".item-site")).toHaveCount(1);
+});
+
+/** Nada mais largo que a tela, e toda fileira numa linha só. */
+async function conferirTela(page: Page, nome: string) {
+  await page.waitForLoadState("networkidle");
+  const r = await page.evaluate(() => {
+    const largura = document.documentElement.scrollWidth;
+    const quebradas = [...document.querySelectorAll<HTMLElement>(".cv-fileira, .linha")]
+      .filter((el) => {
+        const tops = new Set([...el.children].filter((c) => (c as HTMLElement).offsetParent !== null).map((c) => Math.round((c as HTMLElement).getBoundingClientRect().top)));
+        return tops.size > 1;
+      })
+      .map((el) => el.className);
+    return { largura, quebradas };
+  });
+  expect(r.largura, `${nome}: largura`).toBeLessThanOrEqual(390);
+  expect(r.quebradas, `${nome}: fileiras quebradas`).toEqual([]);
+}
+
+test.describe("celular de 390 px", () => {
+  test.use({ viewport: { width: 390, height: 844 } });
+
+  test("o app não rola para o lado e nada quebra em duas linhas", async ({ browser, page }) => {
+    for (const c of ["/entrar", "/criar-conta", "/esqueci"]) {
+      await page.goto(`${APP}${c}`);
+      await conferirTela(page, c);
+    }
+    const { ctx } = await contaPronta();
+    const s = await (await ctx.post("/api/sites", { data: { nome: "Um nome de site bem comprido para testar", dominio: "um-dominio-bem-comprido-de-loja.com.br" } })).json();
+    const logada = await (await browser.newContext({ storageState: await ctx.storageState(), ignoreHTTPSErrors: true, viewport: { width: 390, height: 844 } })).newPage();
+    for (const c of ["/", `/sites/${s.id}`, `/sites/${s.id}/instalar`, "/conta"]) {
+      await logada.goto(`${APP}${c}`);
+      await conferirTela(logada, c);
+    }
+  });
+});

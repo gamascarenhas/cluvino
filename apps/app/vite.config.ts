@@ -15,6 +15,7 @@ export default defineConfig({
   define: {
     __API__: JSON.stringify(exigir("URL_API")),
     __CDN__: JSON.stringify(exigir("URL_CDN")),
+    __DOCS__: JSON.stringify(exigir("URL_DOCS")),
   },
   plugins: [
     {

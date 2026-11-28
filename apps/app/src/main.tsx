@@ -1,10 +1,13 @@
-/* Por enquanto o app só mostra o configurador na página inicial (fase 2). */
+/* Entrada do app do cliente. */
 import { createRoot } from "react-dom/client";
 import { cssCluvino } from "@cluvino/nucleo";
-import { Configurador } from "./configurador/Configurador";
+import "@cluvino/ui/ui.css";
+import "./app/app.css";
+import { App } from "./app/App";
 import { ESTILO } from "./configurador/estilo";
 
 const estilo = document.createElement("style");
 estilo.textContent = cssCluvino + ESTILO;
 document.head.appendChild(estilo);
-createRoot(document.getElementById("app")!).render(<Configurador />);
+document.body.classList.add("cv-pagina");
+createRoot(document.getElementById("app")!).render(<App />);

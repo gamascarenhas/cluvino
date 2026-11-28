@@ -14,8 +14,21 @@ import {
 import { montar, type Montado } from "@cluvino/widget/montar";
 
 const GUARDADO = "cluvino:configurador";
-const ler = (): ConfigSite => {
-  try { return normalizar(JSON.parse(localStorage.getItem(GUARDADO) ?? "null")); } catch { return PADRAO; }
+
+/* No app, o configurador recebe a configuração do site, guarda o rascunho por site e avisa cada mudança. */
+export interface PropsConfigurador {
+  /** configuração de partida; sem ela, lê o rascunho guardado */
+  inicial?: ConfigSite;
+  /** chave do rascunho no localStorage */
+  chaveRascunho?: string;
+  aoMudar?: (c: ConfigSite) => void;
+  /** substitui o título do topo (no app: nome, domínio e Salvar) */
+  topo?: ReactNode;
+  /** ID do site, para o código de instalação */
+  idSite?: string;
+}
+const ler = (chave: string): ConfigSite => {
+  try { return normalizar(JSON.parse(localStorage.getItem(chave) ?? "null")); } catch { return PADRAO; }
 };
 
 /* ---------- pecinhas de interface ---------- */
@@ -59,10 +72,13 @@ const TAMANHO_NOME: [Tamanho, string][] = [["pequeno", "Pequeno"], ["medio", "M�
 
 /* ---------- configurador ---------- */
 
-export function Configurador() {
-  const [config, setConfig] = useState<ConfigSite>(ler);
+export function Configurador({ inicial, chaveRascunho = GUARDADO, aoMudar, topo, idSite }: PropsConfigurador = {}) {
+  const [config, setConfig] = useState<ConfigSite>(() => inicial ?? ler(chaveRascunho));
   const muda = (m: ConfigParcial) => setConfig((c) => mesclar(c, m));
-  useEffect(() => { try { localStorage.setItem(GUARDADO, JSON.stringify(config)); } catch { /* sem armazenamento, segue sem guardar */ } }, [config]);
+  useEffect(() => {
+    try { localStorage.setItem(chaveRascunho, JSON.stringify(config)); } catch { /* sem armazenamento, segue sem guardar */ }
+    aoMudar?.(config);
+  }, [config]);
 
   const { personagem: p, comportamento: c, posicao, clique } = config;
 
@@ -113,7 +129,7 @@ export function Configurador() {
   const fila = `<script>window.cluvino=window.cluvino||function(){(cluvino.q=cluvino.q||[]).push(arguments)};</script>`;
   const compacta = JSON.stringify(compactar(config)).replace(/'/g, "\\u0027");
   const codigo = aba === "conta"
-    ? `${fila}\n<script src="${__CDN__}/v1/cluvino.js" data-site="SEU_ID" async></script>`
+    ? `${fila}\n<script src="${__CDN__}/v1/cluvino.js" data-site="${idSite ?? "SEU_ID"}" async></script>`
     : `${fila}\n<script src="${__CDN__}/v1/cluvino.js"\n  data-config='${compacta}' async></script>`;
   const exemplo = `<!-- quando uma compra terminar -->\n<script>cluvino("evento", "compra");</script>\n\n<!-- abrir o seu chat quando clicarem no Cluvino -->\n<script>cluvino("aoClicar", () => abrirChat());</script>`;
 
@@ -137,8 +153,8 @@ export function Configurador() {
   return (
     <div className="app">
       <header className="topo">
-        <h1>Seu Cluvino</h1>
-        <p>Monte, teste na prévia e copie o código para o seu site.</p>
+        {topo ?? <><h1>Seu Cluvino</h1>
+        <p>Monte, teste na prévia e copie o código para o seu site.</p></>}
       </header>
 
       <main className="controles">
@@ -308,7 +324,7 @@ export function Configurador() {
             <button type="button" className="botao secundario" onClick={baixar}>Baixar configuração</button>
           </div>
           <p className="dica">
-            {aba === "conta" ? "Cole antes de </body>. O ID aparece depois de salvar." : "Cole antes de </body>. Mudou algo aqui, copie de novo."}
+            {aba === "conta" ? (idSite ? "Cole antes de </body>. Salve antes: o site lê a configuração salva." : "Cole antes de </body>. O ID aparece depois de salvar.") : "Cole antes de </body>. Mudou algo aqui, copie de novo."}
           </p>
         </section>
       </aside>

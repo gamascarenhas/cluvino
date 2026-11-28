@@ -4,7 +4,7 @@ Cluvino é um mascote animado que entra no site dos clientes com uma linha de c�
 
 A especificação completa do produto está em [ESPECIFICACAO.md](ESPECIFICACAO.md). A entrega é feita por fases, descritas na seção 15 dela.
 
-## Estado atual: fase 3
+## Estado atual: fase 4
 
 | Pronto | Onde |
 | --- | --- |
@@ -12,14 +12,14 @@ A especificação completa do produto está em [ESPECIFICACAO.md](ESPECIFICACAO.
 | A `ConfigSite` e o `normalizar()` | `packages/config` |
 | Identidade comum (cores e classes `cv-`) | `packages/ui` |
 | O widget, que gera `dist/v1/cluvino.js` e mostra o tamanho com gzip | `apps/widget` |
-| O app, que por enquanto só mostra o configurador | `apps/app` |
+| O app do cliente: conta, meus sites, aparência e instalar | `apps/app` |
 | Site e docs: páginas provisórias (as de verdade saem nas fases 7 e 8) | `apps/site/provisorio`, `apps/docs/provisorio` |
 | Loja de exemplo | `exemplos/` |
 | Docker, Caddy, domínios `.localhost` e cabeçalhos de segurança | `docker-compose.yml`, `infra/` |
 | API (Express) e banco (Postgres 16): contas, sessões, 2FA, sites, rota pública | `apps/api` |
 | Testes visuais, de API e de ponta a ponta | `testes/` |
 
-O app ainda mostra só o configurador; as telas de conta e sites saem na fase 4.
+O app tem conta (criar, entrar com 2FA, recuperar senha, sessões, atividade, baixar dados, apagar), meus sites, aparência (o configurador, com rascunho e aviso de mudança não salva) e instalar. A tela de detecção entra na fase 5.
 
 ## Requisitos
 
@@ -121,6 +121,7 @@ Roda tudo dentro do Docker, pelos domínios `.localhost`. O certificado local é
 | --- | --- |
 | visual (`computador`, `celular`) | as animações batem pixel a pixel com a linha de base gravada antes da troca de nome |
 | `api` | conta, confirmação de e-mail, login, limite de tentativas por IP e por e-mail, cookie `__Host-sessao`, troca e recuperação de senha (link com `URL_APP` mesmo com `Host` falso), 2FA com códigos de recuperação, sessões ativas, atividade, baixar dados e apagar conta; sites com IDOR, configuração maliciosa e SQL injection; rota pública com CORS, ETag, 304 e `visto_em`; CSRF, corpo acima de 64 KB e `Content-Encoding` recusados |
+| `e2e` (app) | criar conta, confirmar, entrar, montar, salvar e ver na lista; rascunho que sobrevive a recarregar; instalar com o ID; duplicar e apagar; em 390 px nada rola para o lado e nenhuma fileira quebra |
 | `e2e` | cada domínio por HTTPS e o redirecionamento de HTTP; CSP e demais cabeçalhos no app, no site e na docs; o CDN serve o `cluvino.js` com os cabeçalhos certos e nada fora de `/v1`; o configurador abre com a prévia; a loja carrega o Cluvino e ele reage à compra; `cluvino(...)` chamado antes de o script carregar funciona |
 
 O build do widget falha se o `cluvino.js` passar de 35 KB com gzip.

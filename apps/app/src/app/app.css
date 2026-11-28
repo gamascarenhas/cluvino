@@ -1,0 +1,66 @@
+/* Layout do app, por cima das variáveis e classes cv- do packages/ui. Primeiro o celular. */
+.barra { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 16px;
+  background: var(--cv-superficie); border-bottom: 1px solid var(--cv-linha); min-width: 0; }
+.barra .cv-fileira { min-width: 0; }
+.marca { display: flex; align-items: center; gap: 8px; color: var(--cv-tinta); text-decoration: none; font-weight: 700; flex: none; }
+.faixa { margin: 0; padding: 8px 16px; background: #fff4d6; font-size: 14px; white-space: nowrap; overflow-x: auto; }
+
+.pagina { max-width: 960px; margin: 0 auto; padding: 20px 16px 80px; display: grid; gap: 16px; min-width: 0; }
+.pagina h1 { margin: 0; font-size: 24px; }
+.titulo-pagina { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.cartao-app { display: grid; gap: 12px; }
+.cartao-app h1, .cartao-app h2 { margin: 0; font-size: 18px; }
+.vazio, .dica-linha { color: var(--cv-texto-suave); margin: 0; font-size: 14px; }
+
+.form-app { display: grid; gap: 12px; }
+.campo-form { display: grid; gap: 4px; font-size: 14px; color: var(--cv-texto-suave); min-width: 0; }
+.campo-form input { font: inherit; font-size: 16px; color: var(--cv-tinta); border: 1px solid var(--cv-borda); border-radius: var(--cv-raio-controle);
+  padding: 10px 12px; background: var(--cv-superficie); width: 100%; min-width: 0; transition: border-color .3s var(--cv-expo-out); }
+.campo-form input:focus { border-color: var(--cv-tinta); outline: none; }
+.campo-form small { font-size: 13px; }
+.botao-link { border: 0; background: none; padding: 0; font: inherit; color: var(--cv-tinta); text-decoration: underline; cursor: pointer; justify-self: start; }
+.cv-botao:disabled, .cv-chip:disabled { opacity: .5; cursor: default; }
+.perigo, .cv-botao.perigo { background: #c0392b; color: #fff; border-color: #c0392b; }
+
+.aviso-linha { margin: 0; font-size: 14px; padding: 8px 12px; border-radius: var(--cv-raio-controle); background: var(--cv-linha); }
+.aviso-linha.erro { background: #fdecea; color: #8a1c13; }
+.aviso-linha.ok { background: #e7f6ec; color: #145c2c; }
+
+/* Entrar e criar conta */
+.acesso { max-width: 420px; margin: 0 auto; padding: 32px 16px; display: grid; gap: 16px; }
+.acesso-cluvino { display: grid; place-items: center; }
+.acesso-rodape, .acesso-link { margin: 0; text-align: center; font-size: 14px; }
+
+/* Meus sites */
+.lista-sites { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr); }
+.item-site { display: grid; gap: 12px; padding: 16px; }
+.item-site-link { display: flex; align-items: center; gap: 14px; color: inherit; text-decoration: none; min-width: 0; }
+.miniatura { width: 64px; height: 72px; display: grid; place-items: center; flex: none; background: var(--cv-fundo); border-radius: 14px; }
+.item-site-texto { display: grid; gap: 2px; min-width: 0; }
+.item-site-texto strong, .item-site-texto small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.item-site-texto small { color: var(--cv-texto-suave); }
+@media (min-width: 720px) { .lista-sites { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* Página do site: o topo do configurador vira nome, domínio e Salvar */
+.topo-site { display: grid; gap: 12px; }
+.campos-topo { display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 720px) { .campos-topo { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+.salvar-linha { gap: 12px; }
+.nao-salvo { font-size: 13px; color: #8a5a00; }
+.salvo { font-size: 13px; color: var(--cv-texto-suave); }
+.abas-site { margin-bottom: 4px; }
+.codigo { background: var(--cv-tinta); color: #e8ecf5; padding: 14px; border-radius: 12px; overflow-x: auto; font-size: 12.5px; margin: 0; white-space: pre; }
+
+/* Conta */
+.lista-simples { list-style: none; margin: 0; padding: 0; display: grid; }
+.lista-simples li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 0; border-top: 1px solid var(--cv-linha); min-width: 0; }
+.lista-simples li:first-child { border-top: 0; }
+.lista-simples span { display: grid; min-width: 0; }
+.lista-simples small { color: var(--cv-texto-suave); font-size: 13px; }
+.codigos { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.chave-totp { font-size: 15px; word-break: break-all; }
+
+.cv-pagina a { color: var(--cv-tinta); text-underline-offset: 2px; }
+.cv-pagina a.cv-chip, .cv-pagina a.cv-botao { text-decoration: none; }
+.cv-pagina a.cv-botao { color: #fff; }
+.cv-pagina a.cv-botao.cv-secundario { color: var(--cv-tinta); }
