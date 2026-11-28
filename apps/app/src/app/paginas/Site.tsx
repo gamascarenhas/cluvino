@@ -1,5 +1,5 @@
 /* Um site: Aparência (o configurador do zip, com nome, domínio e Salvar) e Instalar. */
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactElement } from "react";
 import { normalizar, type ConfigSite } from "@cluvino/config";
 import { Configurador } from "../../configurador/Configurador";
 import { api, dataHora, ErroApi, type Site as TipoSite } from "../api";
@@ -30,7 +30,7 @@ export function Site({ id, aba }: { id: string; aba: "aparencia" | "deteccao" | 
   return aba === "aparencia" ? <Aparencia site={site} abas={abas} aoSalvar={setSite} /> : <Instalar site={site} abas={abas} />;
 }
 
-function Aparencia({ site, abas, aoSalvar }: { site: TipoSite; abas: JSX.Element; aoSalvar: (s: TipoSite) => void }) {
+function Aparencia({ site, abas, aoSalvar }: { site: TipoSite; abas: ReactElement; aoSalvar: (s: TipoSite) => void }) {
   /* Rascunho no localStorage: se ele difere do salvo, o configurador abre com ele e o aviso aparece. */
   const inicial = useMemo<ConfigSite>(() => {
     try {
@@ -106,7 +106,7 @@ const PLATAFORMAS: [string, string][] = [
   ["Google Tag Manager", "Nova tag HTML personalizado, acionada em todas as páginas."],
 ];
 
-function Instalar({ site, abas }: { site: TipoSite; abas: JSX.Element }) {
+function Instalar({ site, abas }: { site: TipoSite; abas: ReactElement }) {
   const codigo = `<script>window.cluvino=window.cluvino||function(){(cluvino.q=cluvino.q||[]).push(arguments)};</script>\n<script src="${__CDN__}/v1/cluvino.js" data-site="${site.id}" async></script>`;
   const [copiado, setCopiado] = useState(false);
   const [plataforma, setPlataforma] = useState(PLATAFORMAS[0][0]);

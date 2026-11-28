@@ -117,7 +117,8 @@ jobs:
           persist-credentials: false
       # os contêineres rodam como "node" e "pwuser", não como o usuário do runner
       - name: Pastas graváveis
-        run: mkdir -p apps/widget/dist test-results && chmod 777 apps/widget/dist test-results
+        # (node_modules aninhados, dist do widget, .astro do site e test-results ficam na pasta montada)
+        run: mkdir -p apps/widget/dist test-results && chmod -R a+rwX .
       - name: Subir o ambiente
         run: docker compose up -d --build --wait
       - name: docker compose run --rm testes

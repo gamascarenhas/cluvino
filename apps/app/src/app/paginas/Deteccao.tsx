@@ -1,6 +1,6 @@
 /* Detecção: como o Cluvino percebe o que acontece no site do cliente (seção 9).
    Camada 1 (dataLayer) com o mapeamento editável, camada 2 (regras sem código), e a explicação das camadas 3 e 4. */
-import { useState } from "react";
+import { useState, type ReactElement } from "react";
 import {
   EVENTOS_PADRAO, MAX_REGRAS, NOME_EVENTO, SO_CHAMAR, normalizar, normalizarDeteccao, reacoes,
   type Deteccao as TipoDeteccao, type Gatilho, type Limite, type Regra,
@@ -46,7 +46,7 @@ function montarGatilho(tipo: TipoForm, valor: string, segundos: number): Gatilho
   }
 }
 
-export function Deteccao({ site, abas, aoSalvar }: { site: Site; abas: JSX.Element; aoSalvar: (s: Site) => void }) {
+export function Deteccao({ site, abas, aoSalvar }: { site: Site; abas: ReactElement; aoSalvar: (s: Site) => void }) {
   const [d, setD] = useState<TipoDeteccao>(site.config.deteccao);
   const [mudou, setMudou] = useState(false);
   const eventos = Object.keys(reacoes(site.config));

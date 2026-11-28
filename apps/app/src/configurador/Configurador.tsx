@@ -101,7 +101,7 @@ export function Configurador({ inicial, chaveRascunho = GUARDADO, aoMudar, topo,
   }, [dispositivo]);
   useEffect(() => { widget.current?.substituir(configPrevia); }, [configPrevia]);
 
-  const timerAviso = useRef<number>();
+  const timerAviso = useRef<number | undefined>(undefined);
   const mostrarAviso = (t: string) => {
     setAviso(t);
     window.clearTimeout(timerAviso.current);
