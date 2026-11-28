@@ -1,0 +1,55 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+# POR QUE: um passo comprometido (como no tj-actions/changed-files) só consegue o que o token permite.
+# Por padrão o token só lê o código; cada job pede mais só se precisar.
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  segredos:
+    name: Varredura de segredos (gitleaks)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      # POR QUE: ações fixadas pelo SHA do commit, não pela tag. Uma tag pode ser movida para código malicioso.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      # POR QUE: o repositório é público. Um segredo commitado vaza na hora, então o histórico inteiro é varrido.
+      # Imagem fixada por digest para ninguém trocar o binário do gitleaks por baixo.
+      - name: gitleaks
+        run: >
+          docker run --rm -v "$PWD:/repo"
+          ghcr.io/gitleaks/gitleaks:v8.30.1@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f
+          git /repo --no-banner --redact --exit-code 1
+
+  dependencias:
+    name: Dependências (npm ci e auditoria)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          # POR QUE: Node abaixo de 24.22.1 tem a CVE-2026-111497 (Node2Shell).
+          node-version: 24.22.1
+      # POR QUE: npm ci instala só o que está no lockfile, sem resolver versões novas.
+      # Com engine-strict no .npmrc, falha se o Node for menor que o "engines" do package.json.
+      - run: npm ci
+      - name: npm audit (alta ou crítica falha o build)
+        run: npm audit --audit-level=high
+      # POR QUE: confere as assinaturas e a procedência dos pacotes baixados do registro.
+      - name: npm audit signatures
+        run: npm audit signatures

@@ -1,0 +1,14 @@
+{
+  "name": "cluvino",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24.22.1"
+  },
+  "scripts": {
+    "teste:visual": "playwright test -c testes/playwright.config.ts"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.1"
+  }
+}

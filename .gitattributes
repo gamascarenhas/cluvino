@@ -1,0 +1,4 @@
+graphify-out/graph.json merge=graphify
+* text=auto eol=lf
+*.png binary
+*.zip binary

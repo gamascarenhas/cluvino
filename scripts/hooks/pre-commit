@@ -1,0 +1,16 @@
+#!/bin/sh
+# Pre-commit: barra o commit se houver segredo nos arquivos preparados.
+# POR QUE: o repositório é público; um segredo commitado precisa ser trocado, não basta apagar o commit.
+# Usa o gitleaks instalado na máquina, ou a imagem Docker fixada por digest.
+set -e
+IMAGEM="ghcr.io/gitleaks/gitleaks:v8.30.1@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f"
+if command -v gitleaks >/dev/null 2>&1; then
+  exec gitleaks git --pre-commit --staged --redact --no-banner
+fi
+if command -v docker >/dev/null 2>&1; then
+  RAIZ="$(git rev-parse --show-toplevel)"
+  MSYS_NO_PATHCONV=1 exec docker run --rm -v "$RAIZ:/repo" -w /repo "$IMAGEM" \
+    git /repo --pre-commit --staged --redact --no-banner
+fi
+echo "pre-commit: instale o gitleaks ou o Docker para a varredura de segredos." >&2
+exit 1

@@ -1,0 +1,44 @@
+# POR QUE: dependência desatualizada com falha conhecida é a porta mais comum de entrada.
+# O cooldown espera 7 dias depois da publicação antes de propor, porque a maioria dos pacotes
+# sequestrados (Shai-Hulud, Axios 1.14.1, ChainDrop) é detectada e retirada nesse prazo.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      npm:
+        patterns: ["*"]
+
+  - package-ecosystem: docker
+    directories: ["/", "/apps/*"]
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      docker:
+        patterns: ["*"]
+
+  - package-ecosystem: docker-compose
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      docker-compose:
+        patterns: ["*"]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      actions:
+        patterns: ["*"]
