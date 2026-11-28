@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Loja com CSS agressivo</title>
+<style>
+  /* CSS de propósito hostil: tenta esconder, girar, apagar e deformar tudo o que estiver na página */
+  * { all: unset !important; box-sizing: content-box !important; }
+  html, body { display: block !important; background: #102 !important; color: #0f0 !important; font: 30px/2 monospace !important; }
+  body * { display: inline !important; transform: rotate(7deg) scale(0.5) !important; filter: invert(1) blur(1px) !important; opacity: 0.3 !important; }
+  svg, svg * { display: none !important; fill: red !important; }
+  div, span { position: static !important; width: 1px !important; height: 1px !important; overflow: hidden !important; }
+  cluvino-widget, [data-cluvino] { display: none !important; visibility: hidden !important; opacity: 0 !important; transform: scale(0) !important; z-index: -1 !important; }
+  :root { --t: 0ms !important; }
+</style>
+</head>
+<body>
+  <h1>Loja com CSS agressivo</h1>
+  <p>O CSS desta página tenta esconder e deformar tudo. O Cluvino fica isolado no shadow DOM e não é afetado.</p>
+  <button id="comprar" onclick="cluvino('evento', 'compra')">Comprar</button>
+<script>window.cluvino=window.cluvino||function(){(cluvino.q=cluvino.q||[]).push(arguments)};</script>
+<script src="{{env "URL_CDN"}}/v1/cluvino.js" data-config='{"personagem":{"forma":"bolha","cor":"azul"},"comportamento":{"passear":false}}' async></script>
+</body>
+</html>

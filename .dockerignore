@@ -1,0 +1,16 @@
+# O que nunca entra no contexto de build das imagens (nem segredos, nem lixo de desenvolvimento)
+.git
+.env
+.env.*
+!.env.exemplo
+**/node_modules
+**/dist
+**/.astro
+_original
+graphify-out
+test-results
+playwright-report
+testes/visual/base
+*.crt
+*.pem
+*.key

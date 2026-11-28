@@ -3,8 +3,8 @@
 import { readFileSync } from "node:fs";
 
 const { services } = JSON.parse(readFileSync(0, "utf8"));
-// só o Caddy expõe portas para fora
-const PODE_EXPOR = new Set(["proxy"]);
+// só o Caddy expõe portas para fora (proxy em dev, web em produção)
+const PODE_EXPOR = new Set(["proxy", "web"]);
 const erros = [];
 
 for (const [nome, s] of Object.entries(services)) {

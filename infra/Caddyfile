@@ -31,7 +31,7 @@
 {$URL_APP} {
 	import seguranca
 	header {
-		{$CABECALHO_CSP:Content-Security-Policy-Report-Only} "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; report-to csp"
+		{$CABECALHO_CSP:Content-Security-Policy-Report-Only} "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' {$URL_CDN}; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; report-to csp"
 		Reporting-Endpoints `csp="/api/csp"`
 		Cross-Origin-Opener-Policy same-origin
 	}
@@ -84,16 +84,21 @@
 # O cluvino.js do site dos clientes (S6).
 {$URL_CDN} {
 	import seguranca
-	# só o que está em /v1 é público; o resto do dist (como a loja de exemplo) não sai daqui
-	@fora not path /v1/*
+	# só o que está em /v1/ e nas versões fixas /v1.2.3/ é público; o resto do dist (como a loja de exemplo) não sai daqui
+	@imutavel path_regexp ^/v\d+\.\d+\.\d+/
+	@ultima path /v1/*
+	@fora not path_regexp ^/v(1|\d+\.\d+\.\d+)/
 	respond @fora 404
 	@js path *.js
 	header @js Content-Type "text/javascript; charset=utf-8"
 	header {
 		Cross-Origin-Resource-Policy cross-origin
+		# o código com integrity usa crossorigin="anonymous", que precisa do CORS
 		Access-Control-Allow-Origin *
-		Cache-Control "public, max-age=300"
 	}
+	# /v1/ sempre aponta para a última 1.x: cache curto; uma versão fixa nunca muda: cache longo
+	header @ultima Cache-Control "public, max-age=300"
+	header @imutavel Cache-Control "public, max-age=31536000, immutable"
 	root * /srv/cdn
 	file_server
 }

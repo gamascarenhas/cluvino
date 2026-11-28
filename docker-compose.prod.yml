@@ -1,0 +1,141 @@
+# Produção numa VPS: docker compose -f docker-compose.prod.yml up -d --build
+# Antes: o .env de produção (permissão 600, fora do repositório) e os segredos em $SEGREDOS. Veja o README.
+# POR QUE uma instância de cada serviço: as migrações ao subir e o limite de tentativas em memória contam com isso.
+name: cluvino
+
+x-urls: &urls
+  URL_SITE: ${URL_SITE:?defina URL_SITE}
+  URL_APP: ${URL_APP:?defina URL_APP}
+  URL_DOCS: ${URL_DOCS:?defina URL_DOCS}
+  URL_API: ${URL_API:?defina URL_API}
+  URL_CDN: ${URL_CDN:?defina URL_CDN}
+
+# POR QUE: sem root, só leitura, sem capabilities, sem ganhar privilégio e com limites (S8)
+x-endurecido: &endurecido
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  tmpfs: ["/tmp"]
+  restart: unless-stopped
+  # logs com tamanho limitado (cerca de 30 dias do volume normal)
+  logging:
+    driver: local
+    options: { max-size: "20m", max-file: "10" }
+
+services:
+  # A única coisa exposta: o Caddy, nas portas 80 e 443 (S8)
+  web:
+    <<: *endurecido
+    build:
+      context: .
+      dockerfile: infra/prod/Dockerfile.web
+      args:
+        <<: *urls
+        CLUVINO_SITE_ID: ${CLUVINO_SITE_ID:-cluvinoo}
+    image: cluvino-web:producao
+    user: caddy
+    ports: ["80:80", "443:443"]
+    sysctls: { net.ipv4.ip_unprivileged_port_start: 0 }
+    environment:
+      <<: *urls
+      EMAIL_ACME: ${EMAIL_ACME:?defina EMAIL_ACME}
+      CDN: ${CDN:-nenhum}
+    volumes:
+      - caddy_data:/data
+      - caddy_config:/config
+      # o cluvino.js e as versões fixas, atualizados só pelo workflow de publicação do CI
+      - ${PASTA_CDN:-/srv/cluvino/cdn}:/srv/cdn:ro
+    networks: [borda, aplicacao]
+    depends_on:
+      api: { condition: service_healthy }
+    mem_limit: 256m
+    cpus: 1
+
+  api:
+    <<: *endurecido
+    build: { context: ., dockerfile: infra/prod/Dockerfile.api }
+    image: cluvino-api:producao
+    user: node
+    environment:
+      <<: *urls
+      NODE_ENV: production
+      DATABASE_URL_FILE: /run/secrets/database_url
+      SEGREDO_SESSAO_FILE: /run/secrets/segredo_sessao
+      CHAVE_2FA_FILE: /run/secrets/chave_2fa
+      SMTP_URL_FILE: /run/secrets/smtp_url
+      CORREIO_REMETENTE: ${CORREIO_REMETENTE:-Cluvino <nao-responda@cluvino.com>}
+      IA_PROVEDOR: ${IA_PROVEDOR:-nenhum}
+      IA_CHAVE_FILE: /run/secrets/ia_chave
+      IA_MODELO: ${IA_MODELO:-}
+      # em produção o detector não visita nenhum host interno
+      DETECTOR_HOSTS_PERMITIDOS: ""
+    secrets: [database_url, segredo_sessao, chave_2fa, smtp_url, ia_chave]
+    # a API sai para a internet (e-mail, senhas vazadas, IA, detector) e fala com o banco pela rede interna
+    networks: [aplicacao, banco]
+    depends_on:
+      db: { condition: service_healthy }
+    mem_limit: 512m
+    cpus: 1
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/saude').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+      interval: 10s
+      retries: 12
+
+  # Postgres sem porta para fora, numa rede sem saída para a internet (S8)
+  db:
+    <<: *endurecido
+    build: { context: infra/postgres }
+    image: cluvino-postgres:producao
+    user: postgres
+    environment:
+      POSTGRES_USER: admin
+      POSTGRES_PASSWORD_FILE: /run/secrets/senha_db_admin
+      SENHA_DB_APP_FILE: /run/secrets/senha_db_app
+    secrets: [senha_db_admin, senha_db_app]
+    tmpfs: ["/tmp", "/var/run/postgresql"]
+    volumes: ["banco:/var/lib/postgresql/data"]
+    networks: [banco]
+    mem_limit: 1g
+    cpus: 1
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "admin", "-d", "postgres"]
+      interval: 5s
+      retries: 30
+
+  # Backup diário criptografado (age): 7 diários e 4 semanais no volume backups (S8)
+  backup:
+    <<: *endurecido
+    build: { context: infra/backup }
+    image: cluvino-backup:producao
+    user: postgres
+    environment:
+      DATABASE_URL_FILE: /run/secrets/database_url
+      AGE_DESTINATARIO: ${AGE_DESTINATARIO:?defina AGE_DESTINATARIO (chave pública do age)}
+    secrets: [database_url]
+    volumes: ["${PASTA_BACKUPS:-/srv/cluvino/backups}:/backups"]
+    networks: [banco]
+    depends_on:
+      db: { condition: service_healthy }
+    mem_limit: 256m
+    cpus: 0.5
+
+# POR QUE: segredos entram como arquivos (secrets), nunca na imagem, em ARG de build ou em log (S8)
+secrets:
+  database_url: { file: "${SEGREDOS:-/etc/cluvino/segredos}/database_url" }
+  segredo_sessao: { file: "${SEGREDOS:-/etc/cluvino/segredos}/segredo_sessao" }
+  chave_2fa: { file: "${SEGREDOS:-/etc/cluvino/segredos}/chave_2fa" }
+  smtp_url: { file: "${SEGREDOS:-/etc/cluvino/segredos}/smtp_url" }
+  ia_chave: { file: "${SEGREDOS:-/etc/cluvino/segredos}/ia_chave" }
+  senha_db_admin: { file: "${SEGREDOS:-/etc/cluvino/segredos}/senha_db_admin" }
+  senha_db_app: { file: "${SEGREDOS:-/etc/cluvino/segredos}/senha_db_app" }
+
+networks:
+  borda: {}
+  aplicacao: {}
+  # sem saída para a internet: só a API e o backup alcançam o banco
+  banco: { internal: true }
+
+volumes:
+  caddy_data:
+  caddy_config:
+  banco:

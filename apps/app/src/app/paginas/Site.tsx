@@ -129,6 +129,8 @@ function Instalar({ site, abas }: { site: TipoSite; abas: ReactElement }) {
         <p className="dica-linha">Cole antes de &lt;/body&gt;, em todas as páginas.</p>
       </Cartao>
 
+      <VersaoFixa id={site.id} />
+
       <Cartao titulo="Passo a passo por plataforma">
         <div className="cv-fileira" role="tablist">
           {PLATAFORMAS.map(([p]) => (
@@ -153,5 +155,36 @@ function Instalar({ site, abas }: { site: TipoSite; abas: ReactElement }) {
         <p className="dica-linha">A confirmação pode levar alguns minutos: a configuração fica em cache por até 5 minutos.</p>
       </Cartao>
     </main>
+  );
+}
+
+/** Para quem quiser: o código com a versão fixa e o atributo integrity (Subresource Integrity).
+    O navegador recusa o arquivo se ele for alterado no CDN. Em troca, a versão não se atualiza sozinha (S6). */
+function VersaoFixa({ id }: { id: string }) {
+  const [info, setInfo] = useState<{ versao: string; arquivo: string; integrity: string } | null>(null);
+  const [aberto, setAberto] = useState(false);
+  const [copiado, setCopiado] = useState(false);
+  useEffect(() => {
+    if (!aberto || info) return;
+    fetch(`${__CDN__}/v1/versao.json`, { credentials: "omit" }).then((r) => (r.ok ? r.json() : null)).then(setInfo).catch(() => undefined);
+  }, [aberto]);
+  const codigo = info
+    ? `<script>window.cluvino=window.cluvino||function(){(cluvino.q=cluvino.q||[]).push(arguments)};</script>\n<script src="${__CDN__}${info.arquivo}" integrity="${info.integrity}" crossorigin="anonymous" data-site="${id}" async></script>`
+    : "";
+  return (
+    <Cartao titulo="Versão fixa, com integrity">
+      <p className="dica-linha">Mais seguro, mas não recebe correções sozinho: a cada versão nova, troque o código.</p>
+      {!aberto ? (
+        <div className="cv-fileira"><button className="cv-botao cv-secundario" onClick={() => setAberto(true)}>Mostrar o código com versão fixa</button></div>
+      ) : info ? (
+        <>
+          <pre className="codigo">{codigo}</pre>
+          <div className="cv-fileira">
+            <button className="cv-botao" onClick={() => void navigator.clipboard.writeText(codigo).then(() => { setCopiado(true); setTimeout(() => setCopiado(false), 1600); }, () => undefined)}>{copiado ? "Copiado" : "Copiar"}</button>
+          </div>
+          <p className="dica-linha">Versão {info.versao}.</p>
+        </>
+      ) : <p className="dica-linha">Buscando a versão atual…</p>}
+    </Cartao>
   );
 }

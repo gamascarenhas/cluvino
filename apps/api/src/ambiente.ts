@@ -1,8 +1,17 @@
 /* Lê e confere as variáveis de ambiente uma vez, na subida. */
 import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
+
+/** Valor da variável, ou do arquivo em NOME_FILE.
+    POR QUE: em produção os segredos chegam por secrets do Docker (arquivos), nunca pela imagem nem por ARG (S8). */
+export function ler(nome: string): string | undefined {
+  if (process.env[nome]) return process.env[nome];
+  const arquivo = process.env[`${nome}_FILE`];
+  return arquivo ? readFileSync(arquivo, "utf8").trim() || undefined : undefined;
+}
 
 const exigir = (nome: string): string => {
-  const v = process.env[nome];
+  const v = ler(nome);
   if (!v) throw new Error(`falta a variável ${nome}`);
   return v;
 };
@@ -55,5 +64,5 @@ export const detector = {
   caArquivo: process.env.DETECTOR_CA,
   agente: `CluvinoDetector/1.0 (+${process.env.URL_SITE ?? "https://cluvino.com"}/detector)`,
   // POR QUE: a IA_CHAVE existe só aqui no servidor; nunca vai para o app, o widget, o log ou uma mensagem de erro
-  ia: { provedor, chave: process.env.IA_CHAVE || undefined, modelo: process.env.IA_MODELO || undefined },
+  ia: { provedor, chave: ler("IA_CHAVE"), modelo: process.env.IA_MODELO || undefined },
 };

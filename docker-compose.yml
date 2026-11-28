@@ -227,7 +227,78 @@ services:
     mem_limit: 4g
     cpus: 4
 
+  # ---------- Perfil wordpress: só para testar o plugin (docker compose --profile wordpress up) ----------
+  # Fica fora do "docker compose up" normal e da checagem de endurecimento: o Apache do WordPress precisa
+  # subir como root para abrir a porta 80 e trocar para www-data. Mesmo assim, só as capabilities necessárias.
+  mysql:
+    profiles: [wordpress]
+    image: mysql:8.4.11@sha256:0f51e63e537a1f176423fa03ef559aabe6fa4372a53160a44bc7e75da7d15364
+    user: "999:999"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    tmpfs: ["/tmp", "/var/run/mysqld:uid=999,gid=999", "/var/lib/mysql:uid=999,gid=999"]
+    environment:
+      MYSQL_DATABASE: wordpress
+      MYSQL_USER: wordpress
+      MYSQL_PASSWORD: desenvolvimento-wordpress
+      MYSQL_ROOT_PASSWORD: desenvolvimento-root
+    mem_limit: 768m
+    cpus: 1
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-uwordpress", "-pdesenvolvimento-wordpress"]
+      interval: 3s
+      retries: 60
+
+  wordpress:
+    profiles: [wordpress]
+    image: wordpress:7.1-php8.6-apache@sha256:462758be945c1b380dccc4bb659decd8db7af45d0b7b124490839e658ffc28a4
+    cap_drop: [ALL]
+    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, SETUID, SETGID, NET_BIND_SERVICE, KILL]
+    security_opt: ["no-new-privileges:true"]
+    environment:
+      WORDPRESS_DB_HOST: mysql
+      WORDPRESS_DB_USER: wordpress
+      WORDPRESS_DB_PASSWORD: desenvolvimento-wordpress
+      WORDPRESS_DB_NAME: wordpress
+      # o plugin busca o cluvino.js do CDN de desenvolvimento
+      WORDPRESS_CONFIG_EXTRA: |
+        define('CLUVINO_CDN', 'https://cdn.cluvino.localhost');
+        define('FS_METHOD', 'direct');
+    volumes: ["wordpress:/var/www/html"]
+    depends_on:
+      mysql: { condition: service_healthy }
+    mem_limit: 512m
+    cpus: 1
+    healthcheck:
+      test: ["CMD", "test", "-f", "/var/www/html/wp-config.php"]
+      interval: 3s
+      retries: 60
+
+  # Instala o WordPress (uma vez) para os testes do plugin
+  wpcli:
+    profiles: [wordpress]
+    image: wordpress:cli-2.12.0-php8.6@sha256:8a5eb918e3c5db3ad25ec2aea80fd4701903755a719311343ba27a81e5578a0e
+    user: "33:33"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    tmpfs: ["/tmp"]
+    environment:
+      WORDPRESS_DB_HOST: mysql
+      WORDPRESS_DB_USER: wordpress
+      WORDPRESS_DB_PASSWORD: desenvolvimento-wordpress
+      WORDPRESS_DB_NAME: wordpress
+      HOME: /tmp
+    volumes: ["wordpress:/var/www/html"]
+    command: ["sh", "-c", "wp core is-installed || wp core install --url=http://wordpress --title='Loja WordPress' --admin_user=admin --admin_password=desenvolvimento-admin --admin_email=admin@exemplo.com.br --skip-email"]
+    depends_on:
+      wordpress: { condition: service_healthy }
+    mem_limit: 256m
+    cpus: 1
+
 volumes:
+  wordpress:
   node_modules:
   caddy_data:
   caddy_config:

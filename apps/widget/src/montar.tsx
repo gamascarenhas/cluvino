@@ -41,6 +41,10 @@ export function montar(entrada: unknown, op: OpcoesMontagem = {}): Montado {
     position: op.container ? "absolute" : "fixed", inset: "0", "pointer-events": "none", "z-index": String(op.zIndex ?? 2147483000),
     display: "block", margin: "0", padding: "0", border: "0", transform: "none", filter: "none", opacity: "1",
     width: "auto", height: "auto", background: "none", overflow: "visible",
+    // o CSS do site não esconde nem deforma o Cluvino: visibility é herdada para dentro do shadow DOM, e
+    // rotate, scale, translate, clip-path e mask pegam no host mesmo com transform: none
+    visibility: "visible", rotate: "none", scale: "none", translate: "none", "clip-path": "none", mask: "none",
+    "mix-blend-mode": "normal", isolation: "isolate", contain: "none", zoom: "1", "content-visibility": "visible",
   };
   Object.entries(estilo).forEach(([k, v]) => host.style.setProperty(k, v, "important"));
   if (op.container && getComputedStyle(op.container).position === "static") op.container.style.position = "relative";

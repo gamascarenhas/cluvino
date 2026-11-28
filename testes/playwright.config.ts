@@ -25,6 +25,10 @@ export default defineConfig({
     { name: "celular", ...visual, use: { ...visual.use, viewport: { width: 390, height: 844 } } },
     // API: contas, sessões, sites e rota pública, contra o ambiente do Docker
     { name: "api", testDir: "api" },
+    // produção: só com PROD=1, contra o docker-compose.prod.yml
+    { name: "prod", testDir: "prod", use: { ignoreHTTPSErrors: true, launchOptions: { args: ["--host-resolver-rules=MAP *.localhost web, MAP cluvino.localhost web"] } } },
+    // plugin de WordPress: só com o perfil wordpress no ar (WORDPRESS_URL)
+    { name: "wordpress", testDir: "wordpress", use: { viewport: { width: 1280, height: 900 } } },
     {
       name: "e2e",
       testDir: "e2e",

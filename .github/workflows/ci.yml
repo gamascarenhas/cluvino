@@ -97,7 +97,7 @@ jobs:
   imagens:
     name: Imagens e compose (Trivy e endurecimento)
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -105,8 +105,29 @@ jobs:
       # POR QUE: todo contêiner sem root, só leitura, sem capabilities e com limites (S8).
       - name: Endurecimento do compose
         run: docker compose --profile testes config --format json | node scripts/conferir-compose.mjs
+      - name: Endurecimento do compose de produção
+        run: |
+          docker compose -f docker-compose.prod.yml config --format json | node scripts/conferir-compose.mjs
+        env:
+          URL_SITE: https://cluvino.com
+          URL_APP: https://app.cluvino.com
+          URL_DOCS: https://docs.cluvino.com
+          URL_API: https://api.cluvino.com
+          URL_CDN: https://cdn.cluvino.com
+          EMAIL_ACME: seguranca@cluvino.com
+          AGE_DESTINATARIO: age1exemplo
       - name: Build das imagens
-        run: docker compose build
+        run: |
+          docker compose build
+          docker compose -f docker-compose.prod.yml build
+        env:
+          URL_SITE: https://cluvino.com
+          URL_APP: https://app.cluvino.com
+          URL_DOCS: https://docs.cluvino.com
+          URL_API: https://api.cluvino.com
+          URL_CDN: https://cdn.cluvino.com
+          EMAIL_ACME: seguranca@cluvino.com
+          AGE_DESTINATARIO: age1exemplo
       # POR QUE: falha com vulnerabilidade crítica ou alta que já tem correção (S1).
       # Trivy fixado por digest: as versões 0.69.4 a 0.69.6 foram adulteradas em março de 2026
       # (GHSA-69fq-xp46-6x23). A imagem é lida de um arquivo, sem montar o docker.sock. Só vulnerabilidades:
@@ -114,11 +135,12 @@ jobs:
       - name: Trivy
         run: |
           mkdir -p "$RUNNER_TEMP/imagens"
-          for imagem in cluvino-caddy cluvino-node-dev cluvino-postgres; do
-            docker save "$imagem" -o "$RUNNER_TEMP/imagens/$imagem.tar"
+          for imagem in cluvino-caddy cluvino-node-dev cluvino-postgres cluvino-api:producao cluvino-web:producao cluvino-backup:producao; do
+            arquivo="$(echo "$imagem" | tr : -)"
+            docker save "$imagem" -o "$RUNNER_TEMP/imagens/$arquivo.tar"
             docker run --rm -v "$RUNNER_TEMP/imagens:/imagens:ro" \
               ghcr.io/aquasecurity/trivy:0.76.2@sha256:8f6bb947dbc528902e11f2f5be52f7b519f6a39d5d148f41166f2040499768fb \
-              image --input "/imagens/$imagem.tar" --scanners vuln --severity CRITICAL,HIGH --ignore-unfixed --exit-code 1 --no-progress
+              image --input "/imagens/$arquivo.tar" --scanners vuln --severity CRITICAL,HIGH --ignore-unfixed --exit-code 1 --no-progress
           done
 
   testes:
@@ -137,6 +159,12 @@ jobs:
         run: docker compose up -d --build --wait
       - name: docker compose run --rm testes
         run: docker compose run --rm testes
+      # o plugin de WordPress, contra um WordPress de verdade (perfil wordpress)
+      - name: Plugin de WordPress
+        run: |
+          docker compose --profile wordpress up -d --wait mysql wordpress
+          docker compose --profile wordpress run --rm wpcli
+          docker compose run --rm -e WORDPRESS_URL=http://wordpress testes npx playwright test -c testes/playwright.config.ts --project wordpress
       - name: Logs dos serviços
         if: failure()
         run: docker compose logs --no-color

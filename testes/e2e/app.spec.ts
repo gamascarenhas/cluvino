@@ -55,7 +55,9 @@ test("criar conta, montar o Cluvino, salvar e ver na lista", async ({ page }) =>
   // Instalar mostra o código com o ID do site
   await item.getByRole("link", { name: "Abrir", exact: true }).click();
   await page.getByRole("link", { name: "Instalar" }).click();
-  await expect(page.locator("pre.codigo")).toContainText(`data-site="${sites[0].id}"`);
+  await expect(page.locator("pre.codigo").first()).toContainText(`data-site="${sites[0].id}"`);
+  await page.getByRole("button", { name: "Mostrar o código com versão fixa" }).click();
+  await expect(page.locator("pre.codigo").nth(1)).toContainText(/integrity="sha384-[^"]+" crossorigin="anonymous"/);
   await page.getByRole("button", { name: "Verificar instalação" }).click();
   await expect(page.getByText("Ainda não vimos o Cluvino no seu site.")).toBeVisible();
 });

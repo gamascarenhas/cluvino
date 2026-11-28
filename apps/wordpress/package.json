@@ -1,0 +1,7 @@
+{
+  "name": "@cluvino/wordpress",
+  "private": true,
+  "type": "module",
+  "version": "1.0.0",
+  "scripts": { "build": "node scripts/zip.mjs" }
+}

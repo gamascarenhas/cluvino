@@ -1,0 +1,91 @@
+name: Publicar o widget
+
+# POR QUE: o cluvino.js de produção só é publicado por aqui, a partir da main protegida, nunca da máquina de
+# ninguém (S1). O build registra o SHA-256 de cada arquivo e uma atestação de procedência (SLSA) no GitHub.
+on:
+  push:
+    branches: [main]
+    paths: ["apps/widget/**", "packages/nucleo/**", "packages/config/**", "package-lock.json"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publicar-widget
+  cancel-in-progress: false
+
+jobs:
+  construir:
+    name: Build e atestação
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24.22.2
+      - run: npm ci
+      - name: Build (falha acima de 35 KB com gzip)
+        run: npm run build:widget
+        env:
+          URL_API: ${{ vars.URL_API || 'https://api.cluvino.com' }}
+          URL_CDN: ${{ vars.URL_CDN || 'https://cdn.cluvino.com' }}
+      - name: SHA-256 dos arquivos
+        run: cat apps/widget/dist/SHA256SUMS
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: "apps/widget/dist/v*/*.js"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: widget
+          path: |
+            apps/widget/dist/v*
+            apps/widget/dist/SHA256SUMS
+          retention-days: 30
+
+  publicar:
+    name: Publicar no CDN
+    needs: construir
+    # só depois de configurar o ambiente "producao" (com aprovação manual) e as variáveis/segredos da VPS
+    if: ${{ vars.VPS_HOST != '' }}
+    environment: producao
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: widget
+          path: widget
+      - name: Chave SSH
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$CHAVE" > ~/.ssh/id_ed25519 && chmod 600 ~/.ssh/id_ed25519
+          printf '%s\n' "$HOSTS" > ~/.ssh/known_hosts
+        env:
+          CHAVE: ${{ secrets.VPS_CHAVE_SSH }}
+          HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
+      # POR QUE: uma versão fixa (/v1.2.3/) nunca muda. Se ela já existe com outro conteúdo, a publicação para:
+      # quem instalou com integrity teria o arquivo recusado. Suba a versão em apps/widget/package.json.
+      - name: Publicar
+        run: |
+          set -eu
+          destino="$VPS_USUARIO@$VPS_HOST:${PASTA_CDN:-/srv/cluvino/cdn}"
+          for pasta in widget/v*.*.*; do
+            versao=$(basename "$pasta")
+            local=$(sha256sum "$pasta/cluvino.js" | cut -d' ' -f1)
+            remoto=$(ssh "$VPS_USUARIO@$VPS_HOST" "sha256sum ${PASTA_CDN:-/srv/cluvino/cdn}/$versao/cluvino.js 2>/dev/null | cut -d' ' -f1" || true)
+            if [ -n "$remoto" ] && [ "$remoto" != "$local" ]; then echo "a versão $versao já foi publicada com outro conteúdo"; exit 1; fi
+            rsync -a --ignore-existing "$pasta/" "$destino/$versao/"
+          done
+          rsync -a --delete widget/v1/ "$destino/v1/"
+        env:
+          VPS_HOST: ${{ vars.VPS_HOST }}
+          VPS_USUARIO: ${{ vars.VPS_USUARIO }}
+          PASTA_CDN: ${{ vars.PASTA_CDN }}

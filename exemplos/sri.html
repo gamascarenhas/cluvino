@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Loja com versão fixa e integrity</title>
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<main>
+  <h1>Versão fixa com integrity (SRI)</h1>
+  <p>Carrega /v1.x.y/cluvino.js com o hash do versao.json. Com ?adulterado, o hash não bate e o navegador recusa o arquivo.</p>
+  <p id="estado">carregando…</p>
+</main>
+<script>window.cluvino=window.cluvino||function(){(cluvino.q=cluvino.q||[]).push(arguments)};</script>
+<script>
+  // o código de versão fixa da aba Instalar, montado aqui com o versao.json do CDN (só nesta página de teste)
+  var cdn = "{{env "URL_CDN"}}";
+  fetch(cdn + "/v1/versao.json").then(function (r) { return r.json(); }).then(function (v) {
+    var s = document.createElement("script");
+    s.src = cdn + v.arquivo;
+    s.integrity = location.search.indexOf("adulterado") >= 0 ? "sha384-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA" : v.integrity;
+    s.crossOrigin = "anonymous";
+    s.dataset.config = '{"comportamento":{"passear":false}}';
+    s.onload = function () { document.getElementById("estado").textContent = "carregou"; };
+    s.onerror = function () { document.getElementById("estado").textContent = "recusado"; };
+    document.body.appendChild(s);
+  });
+</script>
+</body>
+</html>
