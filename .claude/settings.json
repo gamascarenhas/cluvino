@@ -34,5 +34,8 @@
         ]
       }
     ]
+  },
+  "enabledPlugins": {
+    "unslop@heydamir": true
   }
 }

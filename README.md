@@ -92,6 +92,17 @@ graphify update .         # atualiza o grafo depois de mudar código
 
 No Claude Code, `/graphify .` refaz o grafo inteiro. O `graphify-out/` fica fora do git: é gerado de novo em cada máquina. O código original foi mapeado com `/graphify _original/mascote-app --no-gitignore`.
 
+## unslop (revisão de design de interface)
+
+O plugin [unslop](https://github.com/heydamir/unslop), de Damir Sokolovsky (CC BY 4.0), está ligado no projeto pelo `.claude/settings.json`. Ele revisa telas com cara de "feitas por IA" e propõe uma direção antes de editar. Cada pessoa roda uma vez, na sua cópia do projeto:
+
+```bash
+claude plugin marketplace add heydamir/unslop
+claude plugin install unslop@heydamir --scope project
+```
+
+Depois, numa sessão nova do Claude Code: `/unslop <tela>`. Ele não mexe nas animações do Cluvino, que são fixas (seção 2 da especificação).
+
 ## Segurança
 
 Veja [SECURITY.md](SECURITY.md) para relatar uma falha.
