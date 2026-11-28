@@ -14,6 +14,6 @@
     "@cluvino/config": "*",
     "@cluvino/nucleo": "*",
     "esbuild": "0.28.2",
-    "preact": "10.29.8"
+    "preact": "11.2.0"
   }
 }
