@@ -21,6 +21,8 @@ export default defineConfig({
   projects: [
     { name: "computador", ...visual, use: { ...visual.use, viewport: { width: 1280, height: 800 } } },
     { name: "celular", ...visual, use: { ...visual.use, viewport: { width: 390, height: 844 } } },
+    // API: contas, sessões, sites e rota pública, contra o ambiente do Docker
+    { name: "api", testDir: "api" },
     {
       name: "e2e",
       testDir: "e2e",

@@ -4,7 +4,7 @@ Cluvino é um mascote animado que entra no site dos clientes com uma linha de c�
 
 A especificação completa do produto está em [ESPECIFICACAO.md](ESPECIFICACAO.md). A entrega é feita por fases, descritas na seção 15 dela.
 
-## Estado atual: fase 2
+## Estado atual: fase 3
 
 | Pronto | Onde |
 | --- | --- |
@@ -16,9 +16,10 @@ A especificação completa do produto está em [ESPECIFICACAO.md](ESPECIFICACAO.
 | Site e docs: páginas provisórias (as de verdade saem nas fases 7 e 8) | `apps/site/provisorio`, `apps/docs/provisorio` |
 | Loja de exemplo | `exemplos/` |
 | Docker, Caddy, domínios `.localhost` e cabeçalhos de segurança | `docker-compose.yml`, `infra/` |
-| Testes visuais e de ponta a ponta | `testes/` |
+| API (Express) e banco (Postgres 16): contas, sessões, 2FA, sites, rota pública | `apps/api` |
+| Testes visuais, de API e de ponta a ponta | `testes/` |
 
-A API, o banco e o e-mail entram na fase 3. Até lá, `api.cluvino.localhost` e `app.cluvino.localhost/api/*` respondem 503.
+O app ainda mostra só o configurador; as telas de conta e sites saem na fase 4.
 
 ## Requisitos
 
@@ -37,7 +38,8 @@ docker compose up
 | https://cluvino.localhost | site (provisório) |
 | https://app.cluvino.localhost | app, com o configurador |
 | https://docs.cluvino.localhost | docs (provisória) |
-| https://api.cluvino.localhost | API (fase 3) |
+| https://api.cluvino.localhost/v1/sites/cluvinoo.json | rota pública do widget |
+| https://email.cluvino.localhost | caixa do Mailpit: os e-mails de desenvolvimento chegam aqui |
 | https://cdn.cluvino.localhost/v1/cluvino.js | o widget |
 | https://loja.cluvino.localhost | loja de exemplo, só em desenvolvimento |
 
@@ -79,6 +81,9 @@ O Chrome, o Edge e o Firefox mandam qualquer `*.localhost` para a sua máquina s
 | `deps` | instala as dependências com `npm ci` num volume próprio, e termina |
 | `widget` | build do `cluvino.js` em modo de observação |
 | `app` | servidor de desenvolvimento do Vite |
+| `api` | Express com `tsx watch`; roda as migrações ao subir |
+| `db` | Postgres 16, sem porta para fora; a API usa um usuário sem superpoder |
+| `email` | Mailpit |
 | `proxy` | Caddy: HTTPS local, domínios e cabeçalhos de segurança |
 | `testes` | Playwright; só sobe com `docker compose run --rm testes` |
 
@@ -97,7 +102,12 @@ Veja o [.env.exemplo](.env.exemplo). Em desenvolvimento nada é obrigatório: o 
 | `PORTA_HTTP`, `PORTA_HTTPS` | portas do Windows, se 80 ou 443 estiverem ocupadas |
 | `CABECALHO_CSP` | `Content-Security-Policy` em produção. Em desenvolvimento vale o `Content-Security-Policy-Report-Only`, porque o Vite injeta scripts para recarregar a página |
 
-As variáveis de banco, sessão e IA entram nas fases 3 e 6.
+| `SENHA_DB_ADMIN`, `SENHA_DB_APP`, `DATABASE_URL` | banco; a API conecta como `cluvino_app`, sem superusuário |
+| `SEGREDO_SESSAO`, `CHAVE_2FA` | HMAC das sessões e tokens; cifra dos segredos TOTP. 32 bytes ou mais. Em produção a API não sobe com segredo curto ou de exemplo |
+| `SMTP_URL`, `CORREIO_REMETENTE` | envio de e-mail (Mailpit em dev) |
+| `HIBP_URL` | serviço de senhas vazadas, consultado por k-anonimato |
+
+As variáveis de IA entram na fase 6.
 
 ## Testes
 
@@ -110,6 +120,7 @@ Roda tudo dentro do Docker, pelos domínios `.localhost`. O certificado local é
 | Grupo | O que confere |
 | --- | --- |
 | visual (`computador`, `celular`) | as animações batem pixel a pixel com a linha de base gravada antes da troca de nome |
+| `api` | conta, confirmação de e-mail, login, limite de tentativas por IP e por e-mail, cookie `__Host-sessao`, troca e recuperação de senha (link com `URL_APP` mesmo com `Host` falso), 2FA com códigos de recuperação, sessões ativas, atividade, baixar dados e apagar conta; sites com IDOR, configuração maliciosa e SQL injection; rota pública com CORS, ETag, 304 e `visto_em`; CSRF, corpo acima de 64 KB e `Content-Encoding` recusados |
 | `e2e` | cada domínio por HTTPS e o redirecionamento de HTTP; CSP e demais cabeçalhos no app, no site e na docs; o CDN serve o `cluvino.js` com os cabeçalhos certos e nada fora de `/v1`; o configurador abre com a prévia; a loja carrega o Cluvino e ele reage à compra; `cluvino(...)` chamado antes de o script carregar funciona |
 
 O build do widget falha se o `cluvino.js` passar de 35 KB com gzip.

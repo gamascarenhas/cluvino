@@ -44,8 +44,11 @@
 		Cross-Origin-Opener-Policy same-origin
 	}
 	handle /api/* {
-		header Content-Type "application/json; charset=utf-8"
-		respond `{"erro":"A API ainda não existe."}` 503
+		# POR QUE: corpo limitado também no Caddy, antes de chegar à API (S9)
+		request_body {
+			max_size 64KB
+		}
+		reverse_proxy api:3000
 	}
 	handle {
 		reverse_proxy app:5173
@@ -72,11 +75,24 @@
 	}
 }
 
-# Rotas públicas /v1 do widget. Provisória até a API existir (fase 3).
+# Rotas públicas /v1 do widget. O resto do domínio da API não existe para fora.
 {$URL_API} {
 	import seguranca
-	header Content-Type "application/json; charset=utf-8"
-	respond `{"erro":"A API ainda não existe."}` 503
+	handle /v1/* {
+		request_body {
+			max_size 1KB
+		}
+		reverse_proxy api:3000
+	}
+	handle {
+		header Content-Type "application/json; charset=utf-8"
+		respond `{"erro":"Não encontrado."}` 404
+	}
+}
+
+# Caixa de entrada do Mailpit. Só em desenvolvimento e testes.
+{$URL_EMAIL} {
+	reverse_proxy email:8025
 }
 
 # O cluvino.js do site dos clientes (S6).

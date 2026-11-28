@@ -10,6 +10,7 @@ x-urls: &urls
   URL_API: ${URL_API:-https://api.cluvino.localhost}
   URL_CDN: ${URL_CDN:-https://cdn.cluvino.localhost}
   URL_LOJA: ${URL_LOJA:-https://loja.cluvino.localhost}
+  URL_EMAIL: ${URL_EMAIL:-https://email.cluvino.localhost}
 
 # POR QUE: contêiner sem root, sistema de arquivos só de leitura, sem capabilities e sem ganhar privilégio
 # depois de subir. Se um processo for invadido, ele não escreve no sistema nem escala para o host (S8).
@@ -33,7 +34,14 @@ services:
   # Instala as dependências no volume, sempre com npm ci (lockfile, sem scripts de instalação).
   deps:
     <<: *node
-    command: npm ci --no-audit
+    # só reinstala quando o lockfile muda; assim subir os testes não apaga o node_modules de quem está rodando
+    command:
+      - sh
+      - -c
+      - |
+        h=$$(sha256sum package-lock.json | cut -d' ' -f1)
+        [ "$$(cat node_modules/.lockfile-instalado 2>/dev/null)" = "$$h" ] && exit 0
+        npm ci --no-audit && echo "$$h" > node_modules/.lockfile-instalado
     mem_limit: 1g
     cpus: 2
 
@@ -59,6 +67,61 @@ services:
       interval: 2s
       retries: 60
 
+  # Postgres 16. Sem porta para fora: só a rede interna do Docker alcança (S8).
+  db:
+    <<: *endurecido
+    build: { context: infra/postgres }
+    image: cluvino-postgres
+    user: postgres
+    environment:
+      POSTGRES_USER: admin
+      # senhas só de desenvolvimento; em produção vêm de secrets (fase 9)
+      POSTGRES_PASSWORD: ${SENHA_DB_ADMIN:-desenvolvimento-admin}
+      SENHA_DB_APP: ${SENHA_DB_APP:-desenvolvimento-app}
+    tmpfs: ["/tmp", "/var/run/postgresql"]
+    volumes: ["banco:/var/lib/postgresql/data"]
+    mem_limit: 512m
+    cpus: 1
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "admin", "-d", "postgres"]
+      interval: 2s
+      retries: 30
+
+  # Mailpit: recebe os e-mails de desenvolvimento e testes sem mandar para ninguém.
+  email:
+    <<: *endurecido
+    image: axllent/mailpit:v1.34.0@sha256:23a2ef85bc50853ab3093645d1d64679afd8887e89da5e48a88940c172591a4e
+    user: "65534:65534"
+    environment:
+      MP_MAX_MESSAGES: "2000"
+    mem_limit: 128m
+    cpus: 0.5
+
+  api:
+    <<: *node
+    command: npm run dev -w @cluvino/api
+    environment:
+      <<: *urls
+      NODE_ENV: development
+      DATABASE_URL: postgres://cluvino_app:${SENHA_DB_APP:-desenvolvimento-app}@db:5432/cluvino
+      # valores só de desenvolvimento; a API se recusa a subir com eles em produção
+      SEGREDO_SESSAO: ${SEGREDO_SESSAO:-desenvolvimento-nao-use-em-producao-sessao-0000}
+      CHAVE_2FA: ${CHAVE_2FA:-desenvolvimento-nao-use-em-producao-2fa-000000}
+      SMTP_URL: smtp://email:1025
+      CORREIO_REMETENTE: "Cluvino <nao-responda@cluvino.localhost>"
+      # o tsx observa os arquivos por varredura (a observação nativa falha em pastas montadas no Windows)
+      CHOKIDAR_USEPOLLING: "true"
+    depends_on:
+      deps: { condition: service_completed_successfully }
+      db: { condition: service_healthy }
+      email: { condition: service_started }
+    mem_limit: 512m
+    cpus: 1
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/saude').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+      interval: 2s
+      retries: 60
+
   proxy:
     <<: *endurecido
     build: { context: infra/caddy }
@@ -81,13 +144,14 @@ services:
       - caddy_config:/config
     depends_on:
       app: { condition: service_healthy }
+      api: { condition: service_healthy }
       widget: { condition: service_healthy }
     mem_limit: 256m
     cpus: 1
     networks:
       default:
         # dentro dos contêineres, os domínios .localhost precisam chegar ao Caddy, e não ao próprio contêiner
-        aliases: [cluvino.localhost, app.cluvino.localhost, docs.cluvino.localhost, api.cluvino.localhost, cdn.cluvino.localhost, loja.cluvino.localhost]
+        aliases: [cluvino.localhost, app.cluvino.localhost, docs.cluvino.localhost, api.cluvino.localhost, cdn.cluvino.localhost, loja.cluvino.localhost, email.cluvino.localhost]
     healthcheck:
       test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:2019/config/"]
       interval: 2s
@@ -104,6 +168,9 @@ services:
       <<: *urls
       CI: ${CI:-}
       npm_config_update_notifier: "false"
+      # acesso direto, pela rede interna, à caixa do Mailpit e à API (para simular IPs diferentes)
+      MAILPIT_URL: http://email:8025
+      API_DIRETA: http://api:3000
     tmpfs: ["/tmp", "/home/pwuser"]
     shm_size: 1gb
     volumes:
@@ -120,3 +187,4 @@ volumes:
   node_modules:
   caddy_data:
   caddy_config:
+  banco:

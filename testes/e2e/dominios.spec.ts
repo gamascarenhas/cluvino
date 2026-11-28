@@ -13,7 +13,7 @@ test("cada domínio responde por HTTPS", async ({ request }) => {
   for (const u of [SITE, DOCS, APP, LOJA]) expect((await request.get(u)).status(), u).toBe(200);
   expect((await request.get(`${CDN}/v1/cluvino.js`)).status()).toBe(200);
   const api = await request.get(`${API}/v1/sites/abc.json`);
-  expect(api.status()).toBe(503);
+  expect(api.status()).toBe(404);
   expect(api.headers()["content-type"]).toContain("application/json");
 });
 

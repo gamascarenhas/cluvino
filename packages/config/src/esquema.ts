@@ -6,7 +6,7 @@
    aceita só valores conhecidos e completa o que faltar com o padrão. Assim uma
    configuração velha, incompleta ou estranha nunca quebra o site do cliente.
    ===================================================================== */
-import { HUMORES, listarChapeus, listarCores, listarFormas, normalizarHumor, type Humor } from "@cluvino/nucleo";
+import { HUMORES, listarChapeus, listarCores, listarFormas, normalizarHumor, type Humor } from "@cluvino/nucleo/dados";
 import { EVENTOS_PADRAO, type ReacaoEvento } from "./eventos";
 
 export const VERSAO = 1 as const;

@@ -2,19 +2,12 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { injetarEstilo } from "./estilo";
 import { CAUDA_PADRAO, pegarChapeu, pegarCor, pegarForma, type Chapeu, type Peca, type Personagem, type Tom } from "./personagens";
+import { normalizarHumor, type Humor, type HumorAntigo } from "./humores";
 
 /* O CSS entra sozinho: na primeira vez que o Cluvino aparece, o componente coloca o estilo
    na página, ou dentro do shadow DOM onde ele estiver. Funciona também com renderização no servidor. */
 const useLayoutSeguro = typeof window !== "undefined" ? useLayoutEffect : useEffect;
 
-export type Humor =
-  | "normal" | "feliz" | "pulando" | "agradecido" | "chamando" | "atento" | "digitando"
-  | "pensativo" | "confuso" | "cumplice" | "surpreso" | "triste" | "sonolento";
-export const HUMORES: Humor[] = ["normal", "feliz", "pulando", "agradecido", "chamando", "atento", "digitando", "pensativo", "confuso", "cumplice", "surpreso", "triste", "sonolento"];
-/** Nomes antigos, ainda aceitos: paquera virou cumplice, estranhamento virou confuso e seguindo virou a opção seguirMouse */
-export type HumorAntigo = "paquera" | "estranhamento" | "seguindo";
-const ANTIGOS: Record<HumorAntigo, Humor> = { paquera: "cumplice", estranhamento: "confuso", seguindo: "normal" };
-export const normalizarHumor = (h: Humor | HumorAntigo): Humor => (h in ANTIGOS ? ANTIGOS[h as HumorAntigo] : (h as Humor));
 /** Qualquer forma registrada em personagens.ts, como balao, nuvem, hexagono, bolha, pilula ou triangulo */
 export type Forma = string;
 

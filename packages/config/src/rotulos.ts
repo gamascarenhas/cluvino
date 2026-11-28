@@ -1,5 +1,5 @@
 /* Nomes que aparecem para as pessoas, no configurador e na documentação */
-import type { Humor } from "@cluvino/nucleo";
+import type { Humor } from "@cluvino/nucleo/dados";
 
 export const NOME_HUMOR: Record<Humor, string> = {
   normal: "Normal", feliz: "Feliz", pulando: "Pulando", agradecido: "Agradecido", chamando: "Chamando",

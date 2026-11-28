@@ -1,4 +1,4 @@
-import type { Humor } from "@cluvino/nucleo";
+import type { Humor } from "@cluvino/nucleo/dados";
 
 /* O que cada evento do site faz com o Cluvino */
 export interface ReacaoEvento {
