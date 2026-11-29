@@ -1,0 +1,52 @@
+name: CodeQL
+
+# Análise estática do GitHub (S11). Falha o build com alerta de severidade alta ou crítica.
+# Este é o modo "avançado": não ligue também o "default setup" do CodeQL nas configurações do repositório.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: "17 6 * * 1"
+
+permissions:
+  contents: read
+
+jobs:
+  analisar:
+    name: CodeQL (JavaScript e TypeScript)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: github/codeql-action/init@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        with:
+          languages: javascript-typescript
+          queries: security-extended
+          config: |
+            paths-ignore:
+              - _original
+              - "**/dist"
+              - testes/visual/base
+      - uses: github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        id: analise
+        with:
+          category: "/language:javascript-typescript"
+          output: resultados
+      # POR QUE: o build falha com alerta alto ou crítico (S11)
+      - name: Falhar com alerta alto ou crítico
+        run: |
+          # a severidade fica nas regras (driver e extensões); cada resultado aponta para a regra pelo ruleId
+          filtro='.runs[] as $r
+            | ([$r.tool.driver.rules[]?, $r.tool.extensions[]?.rules[]?]
+               | map({key: .id, value: (.properties["security-severity"] // "0" | tonumber)}) | from_entries) as $sev
+            | $r.results[] | select(($sev[.ruleId] // 0) >= 7.0)'
+          jq -r "$filtro | \"\(.ruleId) \(.locations[0].physicalLocation.artifactLocation.uri):\(.locations[0].physicalLocation.region.startLine)\"" resultados/*.sarif
+          altos=$(jq "[$filtro] | length" resultados/*.sarif | paste -sd+ | bc)
+          echo "alertas altos ou críticos: $altos"
+          test "$altos" -eq 0

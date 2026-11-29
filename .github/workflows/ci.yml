@@ -53,6 +53,9 @@ jobs:
       # POR QUE: confere as assinaturas e a procedência dos pacotes baixados do registro.
       - name: npm audit signatures
         run: npm audit signatures
+      # POR QUE: sem eval, innerHTML e parecidos no código do widget, do app e do site; e eslint-plugin-security (S6, S11)
+      - name: Lint
+        run: npm run lint
       - name: Testes de unidade (Vitest)
         run: npm run unitarios
       - name: Tipos (tsc --noEmit em cada workspace)
@@ -104,7 +107,7 @@ jobs:
           persist-credentials: false
       # POR QUE: todo contêiner sem root, só leitura, sem capabilities e com limites (S8).
       - name: Endurecimento do compose
-        run: docker compose --profile testes config --format json | node scripts/conferir-compose.mjs
+        run: docker compose --profile testes --profile zap config --format json | node scripts/conferir-compose.mjs
       - name: Endurecimento do compose de produção
         run: |
           docker compose -f docker-compose.prod.yml config --format json | node scripts/conferir-compose.mjs

@@ -7,6 +7,7 @@ import { readFileSync } from "node:fs";
 export function ler(nome: string): string | undefined {
   if (process.env[nome]) return process.env[nome];
   const arquivo = process.env[`${nome}_FILE`];
+  // eslint-disable-next-line security/detect-non-literal-fs-filename -- POR QUE: caminho de NOME_FILE, definido no deploy, nunca vindo de quem usa
   return arquivo ? readFileSync(arquivo, "utf8").trim() || undefined : undefined;
 }
 

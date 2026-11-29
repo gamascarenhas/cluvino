@@ -6,6 +6,7 @@ import { registrar } from "../auditoria";
 import { consulta, transacao } from "../banco";
 import { ambiente } from "../ambiente";
 import { enviarDepois } from "../correio";
+import { log } from "../log";
 import { conferir, gerarHash, senhaNoTamanho, senhaVazada } from "../seguranca/senhas";
 import { Taxa, Tentativas } from "../seguranca/limite";
 import { conferirCodigo, decifrar, hashCodigoRecuperacao } from "../seguranca/totp";
@@ -23,6 +24,11 @@ const taxaCadastro = new Taxa(10);
 const taxaEsqueci = new Taxa(5);
 
 const ip = (req: Request) => req.ip ?? "?";
+/** Roda depois de responder. POR QUE: o trabalho que só existe quando o e-mail tem conta não pode pesar no
+    tempo de resposta, senão o tempo revela quem tem conta (S3). */
+const depois = (oQue: string, f: () => Promise<unknown>) => {
+  setImmediate(() => { f().catch((e: unknown) => log.erro(oQue, { erro: (e as Error).message })); });
+};
 const bloqueio = (...ms: number[]) => {
   const espera = Math.max(...ms);
   if (espera > 0) throw erro(429, "Muitas tentativas. Espere um pouco e tente de novo.", { esperaSegundos: Math.ceil(espera / 1000) });
@@ -60,8 +66,10 @@ contas.post("/contas", async (req, res) => {
   const r = await consulta<{ id: string }>("insert into usuarios (nome, email, senha_hash) values ($1, $2, $3) on conflict (email) do nothing returning id", [nome, email, hash]);
   const novo = r.rows[0];
   if (novo) {
-    await registrar(novo.id, "conta_criada");
-    await enviarVerificacao(novo.id, email);
+    depois("falha ao preparar a confirmação", async () => {
+      await registrar(novo.id, "conta_criada");
+      await enviarVerificacao(novo.id, email);
+    });
   } else {
     enviarDepois({
       para: email,
@@ -165,9 +173,10 @@ contas.post("/senha/esqueci", async (req, res) => {
   if (!taxaEsqueci.permitir(`ip:${ip(req)}`)) bloqueio(60_000);
   const email = validarEmail(objetoOuVazio(req.body).email);
   if (!taxaEsqueci.permitir(`email:${email}`)) { res.status(202).json(RESPOSTA_ESQUECI); return; }
-  const r = await consulta<{ id: string }>("select id from usuarios where email = $1 and senha_hash <> '!'", [email]);
-  const u = r.rows[0];
-  if (u) {
+  depois("falha ao preparar a recuperação", async () => {
+    const r = await consulta<{ id: string }>("select id from usuarios where email = $1 and senha_hash <> '!'", [email]);
+    const u = r.rows[0];
+    if (!u) return;
     const token = novoToken();
     await transacao(async (c) => {
       // POR QUE: pedir um link novo invalida os anteriores
@@ -181,7 +190,7 @@ contas.post("/senha/esqueci", async (req, res) => {
       assunto: "Crie uma senha nova no Cluvino",
       texto: `Olá!\n\nPara criar uma senha nova no Cluvino, abra o link abaixo em até 30 minutos:\n\n${ambiente.urlApp}/conta/nova-senha#${token}\n\nO link vale uma vez só. Se não foi você, ignore esta mensagem: sua senha continua a mesma.`,
     });
-  }
+  });
   res.status(202).json(RESPOSTA_ESQUECI);
 });
 

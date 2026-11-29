@@ -15,11 +15,17 @@ export function texto(v: unknown, campo: string, min: number, max: number): stri
   return t;
 }
 
-/** E-mail em minúsculas. O tamanho é conferido antes da expressão, que é simples e linear. */
+/** Rótulo de domínio (entre pontos): letras, números e hífen, sem hífen nas pontas. */
+const rotuloValido = (r: string, max = 63) => r.length >= 1 && r.length <= max && /^[a-z0-9-]+$/.test(r) && !r.startsWith("-") && !r.endsWith("-");
+
+/** E-mail em minúsculas. Conferido por partes, sem expressão com repetição aninhada (contra ReDoS). */
 export function email(v: unknown): string {
   if (typeof v !== "string" || v.length > 254) throw erro(400, "E-mail inválido.");
   const e = v.trim().toLowerCase();
-  if (!/^[^\s@]+@[^\s@.]+(\.[^\s@.]+)+$/.test(e)) throw erro(400, "E-mail inválido.");
+  const [local, host, ...resto] = e.split("@");
+  const partes = host?.split(".") ?? [];
+  if (resto.length || !local || /[\s]/.test(local) || local.length > 64 || partes.length < 2 || partes.some((p) => !p || /[\s@]/.test(p)))
+    throw erro(400, "E-mail inválido.");
   return e;
 }
 
@@ -33,7 +39,9 @@ export function dominio(v: unknown): string | null {
   } catch {
     throw erro(400, "Domínio inválido.");
   }
-  if (host.length > 253 || !/^(?=.{1,253}$)([a-z0-9-]{1,63}\.)+[a-z][a-z0-9-]{1,62}$/.test(host) || host.split(".").some((p) => p.startsWith("-") || p.endsWith("-")))
+  const rotulos = host.split(".");
+  const tld = rotulos[rotulos.length - 1];
+  if (host.length > 253 || rotulos.length < 2 || !rotulos.every((r) => rotuloValido(r)) || !/^[a-z][a-z0-9-]+$/.test(tld))
     throw erro(400, "Domínio inválido. Use algo como minhaloja.com.br.");
   return host;
 }

@@ -34,6 +34,7 @@ deteccao.post("/:id/detectar", async (req, res) => {
   emCurso.add(usuario.id);
   try {
     let ca: string | undefined;
+    // eslint-disable-next-line security/detect-non-literal-fs-filename -- POR QUE: caminho da variável DETECTOR_CA (só dev), nunca de quem usa
     if (detector.caArquivo) { try { ca = fs.readFileSync(detector.caArquivo, "utf8"); } catch { /* sem CA local */ } }
     const resultado = await detectar(site.dominio, {
       permitidos: detector.permitidos, agente: detector.agente, ca, ia, eventos: Object.keys(reacoes(normalizar(site.config))),

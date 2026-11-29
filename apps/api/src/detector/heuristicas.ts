@@ -30,7 +30,16 @@ export const textoVisivel = (html: string) =>
 /** minúsculas e sem acento, para comparar */
 export const simples = (t: string) => t.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 
-const atributo = (attrs: string, nome: string) => new RegExp(`\\b${nome}\\s*=\\s*["']([^"']{0,500})["']`, "i").exec(attrs)?.[1] ?? null;
+/* Uma expressão fixa por atributo (sem montar expressão com texto). */
+const ATRIBUTOS = {
+  href: /\bhref\s*=\s*["']([^"']{0,500})["']/i,
+  class: /\bclass\s*=\s*["']([^"']{0,500})["']/i,
+  type: /\btype\s*=\s*["']([^"']{0,500})["']/i,
+  name: /\bname\s*=\s*["']([^"']{0,500})["']/i,
+  value: /\bvalue\s*=\s*["']([^"']{0,500})["']/i,
+  action: /\baction\s*=\s*["']([^"']{0,500})["']/i,
+} as const;
+const atributo = (attrs: string, nome: keyof typeof ATRIBUTOS) => ATRIBUTOS[nome].exec(attrs)?.[1] ?? null;
 
 const PAGINA_OBRIGADO = /obrigad|sucesso|pedido-recebido|order-received|confirmac|thank|success/;
 const BOTAO_CARRINHO = /adicionar (ao|a) (carrinho|sacola)|colocar no carrinho|add to (cart|bag)|^comprar( agora)?$/;

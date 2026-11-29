@@ -44,8 +44,10 @@ export async function migrar(pasta: string) {
     await c.query("select pg_advisory_lock(727001)");
     await c.query("create table if not exists migracoes (nome text primary key, aplicada_em timestamptz not null default now())");
     const feitas = new Set((await c.query<{ nome: string }>("select nome from migracoes")).rows.map((r) => r.nome));
+    // eslint-disable-next-line security/detect-non-literal-fs-filename -- POR QUE: pasta fixa das migrações (PASTA_MIGRACOES), nunca vinda de quem usa
     for (const nome of fs.readdirSync(pasta).filter((f) => f.endsWith(".sql")).sort()) {
       if (feitas.has(nome)) continue;
+      // eslint-disable-next-line security/detect-non-literal-fs-filename -- POR QUE: arquivo listado acima, da pasta fixa
       const sql = fs.readFileSync(path.join(pasta, nome), "utf8");
       await c.query("begin");
       try {

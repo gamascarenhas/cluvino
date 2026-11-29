@@ -32,7 +32,10 @@ const teste: Teste | null = location.hash.includes("cluvino-teste") ? { dataLaye
 if (teste && script?.src) {
   (window as unknown as { __cluvinoTeste?: Teste }).__cluvinoTeste = teste;
   const painel = document.createElement("script");
-  painel.src = script.src.replace(/cluvino\.js(\?.*)?$/, "cluvino-teste.js");
+  const url = new URL(script.src);
+  url.pathname = url.pathname.replace(/cluvino\.js$/, "cluvino-teste.js");
+  url.search = "";
+  painel.src = url.href;
   painel.async = true;
   document.head.appendChild(painel);
 }

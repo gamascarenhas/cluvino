@@ -129,7 +129,7 @@ Tudo roda dentro do Docker, pelos domínios `.localhost`. O certificado local é
 | `api` | contas, e-mail, login e limite de tentativas, cookie `__Host-sessao`, troca e recuperação de senha, 2FA, sessões, atividade, baixar dados e apagar conta; sites e IDOR; configuração maliciosa e SQL injection; rota pública com CORS, ETag, 304 e `visto_em`; CSRF, corpo grande e `Content-Encoding`; assistente de detecção sem IA, `robots.txt` e bloqueio de endereço interno |
 | `e2e` | domínios, HTTPS, CSP e cabeçalhos; CDN e versões fixas com SRI; app (conta, montar, salvar, detectar, aprovar, instalar, 390 px); detecção nas lojas de exemplo; site; docs com busca |
 | `wordpress` | o plugin: instalar pelo zip, ID inválido recusado, script com o ID, nonce e login |
-| `prod` | a CSP aplicada da produção não quebra o site, a docs (com a busca) nem o app |
+| `prod` | a CSP aplicada da produção não quebra o site, a docs (com a busca) nem o app; os cabeçalhos de segurança, também nas respostas de erro |
 | unidade | `normalizar` (poluição de protótipo, ReDoS, links, regras), SSRF (rebinding, `[::1]`, IP decimal, redirecionamento), `robots.txt`, heurísticas e injeção de prompt com uma IA enganada |
 
 O plugin de WordPress:
@@ -318,7 +318,7 @@ Restaurar em produção: pare a API, apague e recrie o volume `banco`, suba o `d
 
 ## Segurança
 
-Veja [SECURITY.md](SECURITY.md) para relatar uma falha. As regras completas estão na seção "Segurança" da especificação; o resumo do que foi feito:
+Veja [SECURITY.md](SECURITY.md) para relatar uma falha e [RELATORIO-SEGURANCA.md](RELATORIO-SEGURANCA.md) para a revisão final: o que foi checado, corrigido e aceito. As regras completas estão na seção "Segurança" da especificação; o resumo do que foi feito:
 
 - **Cadeia de suprimentos (S1):** `.npmrc` com `ignore-scripts`, `save-exact`, `min-release-age=7` e `engine-strict`; sempre `npm ci`; imagens fixadas por digest; CI com gitleaks, `npm audit`, `npm audit signatures`, Trivy (por digest, não pela `trivy-action`, adulterada em 2026) e ações fixadas por SHA; Dependabot com espera de 7 dias; hook de pre-commit com gitleaks (`sh scripts/instalar-hooks.sh`).
 - **Contas (S3):** argon2id (crypto do Node), senhas vazadas recusadas por k-anonimato, e-mail confirmado, 2FA por TOTP, sessões guardadas como HMAC, limite de tentativas por IP e por e-mail.
@@ -329,6 +329,8 @@ Veja [SECURITY.md](SECURITY.md) para relatar uma falha. As regras completas est�
 - **Contêineres (S8):** sem root, só leitura, sem capabilities, com limites; só o Caddy expõe portas; segredos por arquivos.
 - **Negação de serviço (S9):** CDN na frente, tempos máximos no Caddy e na API, limites por IP, 503 sob sobrecarga, pool do banco com teto.
 - **LGPD (S10):** dados mínimos, baixar dados e apagar conta, limpeza diária.
+
+- **Provas (S11):** lint com `eslint-plugin-security` e sem `eval`/`innerHTML`, CodeQL no CI, testes de XSS e de cabeçalhos de produção, e OWASP ZAP baseline (`docker compose --profile zap run --rm zap` em dev; `sh scripts/zap.sh` contra a produção local, que falha com cabeçalho faltando).
 
 Antes de adicionar um pacote: `npm view <pacote>` (existe? repositório conhecido? mantenedores estáveis?) e `npm view <pacote> time` (mais de 7 dias?). O motivo de cada dependência nova vai numa linha da mensagem do commit.
 

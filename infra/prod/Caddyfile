@@ -18,14 +18,25 @@ import cdn-{$CDN:nenhum}.caddy
 	}
 }
 
-(seguranca) {
-	import so_cdn
+(cabecalhos) {
 	header {
 		Strict-Transport-Security "max-age=63072000; includeSubDomains; preload"
 		X-Content-Type-Options nosniff
 		Referrer-Policy strict-origin-when-cross-origin
 		Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=()"
 		-Server
+	}
+}
+
+(seguranca) {
+	import so_cdn
+	import cabecalhos
+	# POR QUE: numa resposta de erro (404 do file_server, 502 do proxy) o Caddy pula os "header" da rota
+	# normal; sem isto o 404 saía sem HSTS nem nosniff e com "Server: Caddy" (achado do ZAP, S11)
+	handle_errors {
+		import cabecalhos
+		header Content-Security-Policy "default-src 'none'; frame-ancestors 'none'"
+		respond "{err.status_code} {err.status_text}"
 	}
 }
 

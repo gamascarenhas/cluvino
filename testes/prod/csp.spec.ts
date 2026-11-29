@@ -27,3 +27,47 @@ for (const nome of ["URL_SITE", "URL_DOCS", "URL_APP"]) {
     expect(violacoes).toEqual([]);
   });
 }
+
+/* S7 e S11: os cabeçalhos de segurança, conferidos contra o build de produção (CSP aplicada, não Report-Only). */
+for (const nome of ["URL_SITE", "URL_DOCS", "URL_APP"]) {
+  test(`cabeçalhos de produção: ${nome}`, async ({ request }) => {
+    const h = (await request.get(u(nome))).headers();
+    const csp = h["content-security-policy"];
+    expect(csp, "CSP aplicada").toBeTruthy();
+    expect(h["content-security-policy-report-only"]).toBeUndefined();
+    const scriptSrc = csp.split(";").map((s) => s.trim()).find((s) => s.startsWith("script-src"))!;
+    expect(scriptSrc).not.toContain("'unsafe-inline'");
+    expect(scriptSrc).not.toContain("'unsafe-eval'");
+    if (nome !== "URL_APP") expect(scriptSrc).toMatch(/'sha256-[A-Za-z0-9+/=]+'/);
+    for (const d of ["frame-ancestors 'none'", "object-src 'none'", "base-uri 'none'"]) expect(csp).toContain(d);
+    expect(h["strict-transport-security"]).toBe("max-age=63072000; includeSubDomains; preload");
+    expect(h["x-content-type-options"]).toBe("nosniff");
+    expect(h["referrer-policy"]).toBe("strict-origin-when-cross-origin");
+    expect(h["permissions-policy"]).toBe("camera=(), microphone=(), geolocation=(), payment=()");
+    expect(h["server"]).toBeUndefined();
+    if (nome === "URL_APP") {
+      expect(h["cross-origin-opener-policy"]).toBe("same-origin");
+      expect(csp).toContain("report-to csp");
+    }
+  });
+}
+
+test("produção: CDN com os cabeçalhos do widget e o arquivo de hashes escondido", async ({ request }) => {
+  const r = await request.get(`${u("URL_CDN")}/v1/cluvino.js`);
+  expect(r.headers()["content-type"]).toBe("text/javascript; charset=utf-8");
+  expect(r.headers()["x-content-type-options"]).toBe("nosniff");
+  expect(r.headers()["cross-origin-resource-policy"]).toBe("cross-origin");
+  expect((await request.get(`${u("URL_SITE")}/_csp-scripts.txt`)).status()).toBe(404);
+});
+
+test("produção: resposta de erro (404) também leva os cabeçalhos de segurança", async ({ request }) => {
+  for (const nome of ["URL_SITE", "URL_DOCS", "URL_CDN"]) {
+    const r = await request.get(`${u(nome)}/nao-existe-${Date.now()}`);
+    expect(r.status()).toBe(404);
+    const h = r.headers();
+    expect(h["strict-transport-security"], nome).toBe("max-age=63072000; includeSubDomains; preload");
+    expect(h["x-content-type-options"], nome).toBe("nosniff");
+    if (nome !== "URL_CDN") expect(h["content-security-policy"], nome).toContain("default-src 'none'");
+    expect(h["server"], nome).toBeUndefined();
+  }
+});

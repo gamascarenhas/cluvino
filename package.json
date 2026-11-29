@@ -11,15 +11,19 @@
   },
   "scripts": {
     "tipos": "npm run tipos --workspaces --if-present",
-    "build:widget": "npm run build -w @cluvino/widget",
+    "build:widget": "npm run lint && npm run build -w @cluvino/widget",
     "unitarios": "vitest run",
+    "lint": "eslint --max-warnings 0 .",
     "teste": "playwright test -c testes/playwright.config.ts"
   },
   "devDependencies": {
     "@playwright/test": "1.65.1",
     "@types/react": "18.3.31",
     "@types/react-dom": "18.3.7",
+    "eslint": "10.15.0",
+    "eslint-plugin-security": "4.2.1",
     "typescript": "5.9.3",
+    "typescript-eslint": "8.73.0",
     "vitest": "5.1.1"
   }
 }

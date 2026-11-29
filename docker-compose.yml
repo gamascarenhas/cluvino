@@ -297,6 +297,27 @@ services:
     mem_limit: 256m
     cpus: 1
 
+  # ---------- Perfil zap: varredura dinâmica (OWASP ZAP baseline), S11 ----------
+  # docker compose --profile zap run --rm zap   (relatórios em testes/zap/relatorio-dev-*.html)
+  # Só leitura passiva. Em dev só informa: a CSP aqui é Report-Only e não há HSTS. A varredura que falha
+  # o build com cabeçalho faltando é a de produção: scripts/zap.sh, com testes/zap/regras.conf.
+  zap:
+    profiles: [zap]
+    image: ghcr.io/zaproxy/zaproxy:2.17.0@sha256:9624669db72f54d86c4b46a7064518bd9bf79d8c61a4c31befa9923489f328af
+    user: zap
+    read_only: true
+    tmpfs: ["/home/zap:uid=1000,gid=1000", "/tmp"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    entrypoint: ["sh", "-c"]
+    command:
+      - for h in cluvino app.cluvino docs.cluvino api.cluvino; do zap-baseline.py -t https://$$h.localhost -r relatorio-dev-$$h.html -I || exit 1; done
+    volumes: ["./testes/zap:/zap/wrk"]
+    depends_on:
+      proxy: { condition: service_healthy }
+    mem_limit: 2g
+    cpus: 2
+
 volumes:
   wordpress:
   node_modules:
