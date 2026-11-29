@@ -193,12 +193,12 @@ POR QUE: uma VPS sozinha cai com qualquer ataque volumétrico, e cada visitante 
 
 ## 0. Primeiro passo: git, zip e Graphify
 
-O `mascote-app.zip` está na raiz do projeto. Dentro dele, tudo fica numa pasta `mascote-app/`. Extraia para `_original/`, ficando `_original/mascote-app/src/...`. Essa pasta é **só de leitura**: serve de referência e de origem das cópias. Nunca edite o código-fonte lá dentro; só o `node_modules/` e o `dist/` gerados pelo build da linha de base podem aparecer ali. Ela entra no `.gitignore`, e o `_original/mascote-app/dist/` não serve como código-fonte.
+O `mascote-app.zip` fica em `testes/visual/` (estava na raiz até a organização das pastas). Dentro dele, tudo fica numa pasta `mascote-app/`. Extraia para `_original/`, ficando `_original/mascote-app/src/...`. Essa pasta é **só de leitura**: serve de referência e de origem das cópias. Nunca edite o código-fonte lá dentro; só o `node_modules/` e o `dist/` gerados pelo build da linha de base podem aparecer ali. Ela entra no `.gitignore`, e o `_original/mascote-app/dist/` não serve como código-fonte.
 
 ```bash
 git init
 mv prompt-cluvino.md ESPECIFICACAO.md
-unzip mascote-app.zip -d _original
+unzip testes/visual/mascote-app.zip -d _original
 printf '_original/\ngraphify-out/\nnode_modules/\n.env\n' > .gitignore
 git add -A && git commit -m "início: especificação, zip original e gitignore"
 git branch -M main
@@ -294,7 +294,7 @@ apps/
   wordpress/     plugin de WordPress e WooCommerce (PHP)
 infra/
   nginx/         roteamento dos domínios (dev e borda de produção)
-exemplos/        lojas de teste para a detecção, servidas em loja.cluvino.localhost
+testes/loja/     lojas de teste para a detecção, servidas em loja.cluvino.localhost
 testes/          Playwright de ponta a ponta e visual
 docker-compose.yml
 docker-compose.prod.yml
@@ -343,7 +343,7 @@ A CA local e o certificado dos domínios ficam num volume nomeado (`certificados
 | `docs.cluvino.localhost` | `docs` |
 | `api.cluvino.localhost` | `api`, para as rotas públicas `/v1` do widget |
 | `cdn.cluvino.localhost` | arquivos do widget |
-| `loja.cluvino.localhost` | arquivos estáticos de `exemplos/`, só em desenvolvimento e testes |
+| `loja.cluvino.localhost` | arquivos estáticos de `testes/loja/`, só em desenvolvimento e testes |
 | `email.cluvino.localhost` | caixa de entrada do Mailpit, só em desenvolvimento e testes |
 
 O app fala com o servidor pelo próprio domínio, em `/api`, através do proxy. Assim não há CORS nem problema de cookie entre domínios no app. Isso vale igual em produção.
@@ -675,7 +675,7 @@ Cada fase escreve os testes do que construiu. Esta seção é a lista do que pre
 - aceita os nomes antigos `paquera` e `estranhamento`;
 - valida as regras de detecção: gatilho desconhecido, seletor com código, excesso de regras e textos longos.
 
-**Detecção**, com uma loja de exemplo para cada camada em `exemplos/`:
+**Detecção**, com uma loja de exemplo para cada camada em `testes/loja/`:
 - `purchase` e `add_to_cart` no `dataLayer` disparam `compra` e `carrinho`, tanto os que já estavam lá quanto os que entram depois;
 - o `push` original continua funcionando para o Google;
 - as regras de endereço, clique por texto, elemento que aparece e tempo na página funcionam;

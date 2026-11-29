@@ -14,3 +14,7 @@ testes/visual/base
 *.crt
 *.pem
 *.key
+# não entram em nenhuma imagem: testes, a loja de teste e o zip original (só deixam o build mais lento)
+testes
+*.zip
+projeto

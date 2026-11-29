@@ -35,7 +35,7 @@ jobs:
               - testes/visual/base
             # POR QUE: a regra só reconhece pacotes como express-rate-limit. Toda rota de /api passa pelo limite
             # por IP da classe Taxa (apps/api/src/app.ts), e as caras têm limite próprio: detecção 20 por dia e
-            # uma por vez, tentativas de senha e de 2FA. Decisão do dono do projeto (RELATORIO-SEGURANCA.md).
+            # uma por vez, tentativas de senha e de 2FA. Decisão do dono do projeto (projeto/RELATORIO-SEGURANCA.md).
             query-filters:
               - exclude:
                   id: js/missing-rate-limiting

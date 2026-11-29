@@ -80,7 +80,7 @@ server {
 	listen 443 ssl;
 	server_name ${HOST_LOJA};
 	include /tmp/nginx/tls-servidor.inc;
-	root /srv/exemplos;
+	root /srv/loja;
 	# troca {{env "URL_CDN"}} nas páginas pelo endereço do CDN
 	sub_filter '{{env "URL_CDN"}}' '${URL_CDN}';
 	sub_filter_once off;

@@ -60,7 +60,7 @@ services:
 
   api:
     <<: *endurecido
-    build: { context: ., dockerfile: infra/prod/Dockerfile.api }
+    build: { context: ., dockerfile: infra/api/Dockerfile }
     image: cluvino-api:producao
     user: node
     environment:

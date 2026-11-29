@@ -181,7 +181,7 @@ services:
     sysctls: { net.ipv4.ip_unprivileged_port_start: 0 }
     volumes:
       - ./apps/widget/dist:/srv/cdn:ro
-      - ./exemplos:/srv/exemplos:ro
+      - ./testes/loja:/srv/loja:ro
       # favicons da API e do CDN (npm run favicons)
       - ./infra/favicons:/srv/favicons:ro
       # a CA local fica num volume nomeado, para não mudar a cada reinício

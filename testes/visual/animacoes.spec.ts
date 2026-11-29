@@ -1,4 +1,4 @@
-/* Linha de base visual das animações (seção 2 da ESPECIFICACAO.md).
+/* Linha de base visual das animações (seção 2 de projeto/ESPECIFICACAO.md).
 
    Grava cada humor e cada evento em três instantes (0, 300 e 1200 ms depois do comando),
    em computador e celular, capturando só a região do widget.

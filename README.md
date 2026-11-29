@@ -2,7 +2,7 @@
 
 Cluvino é um mascote animado que entra no site dos clientes com uma linha de código, fica num canto da tela e reage ao que o visitante faz: compra, carrinho, erro de pagamento, busca sem resultado.
 
-A especificação completa do produto está em [ESPECIFICACAO.md](ESPECIFICACAO.md). A entrega foi feita por fases, descritas na seção 15 dela.
+A especificação completa do produto está em [projeto/ESPECIFICACAO.md](projeto/ESPECIFICACAO.md). A entrega foi feita por fases, descritas na seção 15 dela.
 
 | Parte | Endereço | Onde |
 | --- | --- | --- |
@@ -154,7 +154,7 @@ sh scripts/teste-visual.sh --repeat-each 4      # confere que é estável
 A linha de base foi gravada com o código original do zip (fase 1). Para conferir contra ele:
 
 ```bash
-unzip mascote-app.zip -d _original
+unzip testes/visual/mascote-app.zip -d _original
 ANTES=$(date -u -d '7 days ago' +%Y-%m-%dT%H:%M:%SZ)
 MSYS_NO_PATHCONV=1 docker run --rm -v "$PWD/_original/mascote-app:/w" -w /w \
   node:24.22.1-bookworm-slim@sha256:be8204d4bd327363357f532187b752ff62759c31bedf98e9e18fc08c9cbd605c \
@@ -176,9 +176,13 @@ apps/api          servidor (Express, Postgres, migrações em SQL puro)
 apps/site         site institucional (Astro)
 apps/docs         documentação (Astro Starlight)
 apps/wordpress    plugin de WordPress e WooCommerce (PHP)
-infra/            nginx (dev e borda de produção), Dockerfiles, backup
-exemplos/         lojas de teste, em loja.cluvino.localhost
-testes/           Playwright
+infra/            nginx (dev e borda de produção), Dockerfiles da API, do Postgres e do backup
+assets/favicons   origem dos favicons de cada domínio (npm run favicons copia)
+scripts/          checagens do CI, favicons, hashes da CSP, ZAP, hooks do git
+testes/           Playwright (api, e2e, visual, prod, wordpress) e o ZAP
+testes/loja       lojas de teste da detecção, servidas em loja.cluvino.localhost (só dev e testes)
+testes/visual     linha de base das animações e o mascote-app.zip original
+projeto/          especificação do produto e relatório de segurança
 ```
 
 Os pacotes não têm passo de build: exportam TypeScript, e quem usa compila. Importações de mão única: `nucleo` não importa pacotes internos; `config` só importa `nucleo/dados` (sem React, para a API validar com o mesmo `normalizar()`); `widget` importa os dois; app, site e docs importam o que precisam. O componente se chama `Cluvino`, e `Mascote` segue exportado como apelido.
@@ -321,7 +325,7 @@ Restaurar em produção: pare a API, apague e recrie o volume `banco`, suba o `d
 
 ## Segurança
 
-Veja [SECURITY.md](SECURITY.md) para relatar uma falha e [RELATORIO-SEGURANCA.md](RELATORIO-SEGURANCA.md) para a revisão final: o que foi checado, corrigido e aceito. As regras completas estão na seção "Segurança" da especificação; o resumo do que foi feito:
+Veja [SECURITY.md](SECURITY.md) para relatar uma falha e [projeto/RELATORIO-SEGURANCA.md](projeto/RELATORIO-SEGURANCA.md) para a revisão final: o que foi checado, corrigido e aceito. As regras completas estão na seção "Segurança" da especificação; o resumo do que foi feito:
 
 - **Cadeia de suprimentos (S1):** `.npmrc` com `ignore-scripts`, `save-exact`, `min-release-age=7` e `engine-strict`; sempre `npm ci`; imagens fixadas por digest; CI com gitleaks, `npm audit`, `npm audit signatures`, Trivy (por digest, não pela `trivy-action`, adulterada em 2026) e ações fixadas por SHA; Dependabot com espera de 7 dias; hook de pre-commit com gitleaks (`sh scripts/instalar-hooks.sh`).
 - **Contas (S3):** argon2id (crypto do Node), senhas vazadas recusadas por k-anonimato, e-mail confirmado, 2FA por TOTP, sessões guardadas como HMAC, limite de tentativas por IP e por e-mail.
@@ -377,7 +381,7 @@ O repositório é público: um segredo commitado está vazado. **Troque primeiro
 O Dependabot propõe as imagens novas (com espera de 7 dias). Para uma correção urgente:
 
 1. Pegue o digest novo: `docker pull node:24.x.y-trixie-slim && docker inspect --format '{{index .RepoDigests 0}}' node:24.x.y-trixie-slim`.
-2. Troque a versão e o digest em `infra/node/Dockerfile`, `infra/prod/Dockerfile.api`, `infra/nginx/Dockerfile` (estágio de build), no CI (`node-version`) e, se for o caso, em `engines`.
+2. Troque a versão e o digest em `infra/node/Dockerfile`, `infra/api/Dockerfile`, `infra/nginx/Dockerfile` (estágio de build), no CI (`node-version`) e, se for o caso, em `engines`.
 3. Postgres: só a versão menor (16.x); troque em `infra/postgres/Dockerfile` e `infra/backup/Dockerfile`. Faça um backup antes.
 4. nginx: em `infra/nginx/Dockerfile`, troque `nginx=` e `nginx-module-acme=` juntos (a versão do módulo começa com a do nginx; veja com `apk list nginx nginx-module-acme` depois de adicionar o repositório da nginx.org) e, se for o caso, a versão e o digest do Alpine.
 5. CI verde (inclui o Trivy), depois `docker compose -f docker-compose.prod.yml up -d --build` na VPS.

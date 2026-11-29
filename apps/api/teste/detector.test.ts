@@ -10,7 +10,7 @@ import { detectar } from "../src/detector";
 import { ipBloqueado } from "../src/detector/ips";
 import { lerRobots } from "../src/detector/robots";
 
-const EXEMPLOS = new URL("../../../exemplos/", import.meta.url);
+const EXEMPLOS = new URL("../../../testes/loja/", import.meta.url);
 const ler = (arquivo: string) => fs.readFileSync(new URL(arquivo, EXEMPLOS), "utf8").replaceAll('{{env "URL_CDN"}}', "https://cdn.exemplo");
 
 /* servidor local que faz o papel da loja */
