@@ -1,2 +1,4 @@
 # capturas da linha de base visual: imagens de teste, nada para o grafo
 testes/visual/base/
+# favicons: só imagens dos domínios, nada para o grafo
+assets/favicons/
