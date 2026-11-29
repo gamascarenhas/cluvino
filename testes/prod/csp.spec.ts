@@ -44,7 +44,7 @@ for (const nome of ["URL_SITE", "URL_DOCS", "URL_APP"]) {
     expect(h["x-content-type-options"]).toBe("nosniff");
     expect(h["referrer-policy"]).toBe("strict-origin-when-cross-origin");
     expect(h["permissions-policy"]).toBe("camera=(), microphone=(), geolocation=(), payment=()");
-    expect(h["server"]).toBeUndefined();
+    expect(h["server"] ?? "", "sem versão").not.toMatch(/[0-9]/);
     if (nome === "URL_APP") {
       expect(h["cross-origin-opener-policy"]).toBe("same-origin");
       expect(csp).toContain("report-to csp");
@@ -67,7 +67,7 @@ test("produção: resposta de erro (404) também leva os cabeçalhos de seguran�
     const h = r.headers();
     expect(h["strict-transport-security"], nome).toBe("max-age=63072000; includeSubDomains; preload");
     expect(h["x-content-type-options"], nome).toBe("nosniff");
-    if (nome !== "URL_CDN") expect(h["content-security-policy"], nome).toContain("default-src 'none'");
-    expect(h["server"], nome).toBeUndefined();
+    if (nome !== "URL_CDN") expect(h["content-security-policy"], nome).toContain("frame-ancestors 'none'");
+    expect(h["server"] ?? "", nome).not.toMatch(/[0-9]/);
   }
 });

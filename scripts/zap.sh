@@ -14,7 +14,7 @@ falhou=0
 for alvo in cluvino app.cluvino docs.cluvino api.cluvino; do
   echo "== https://$alvo.localhost"
   # shellcheck disable=SC2086
-  docker run --rm --network "$REDE" $HOSTS --cap-drop ALL --security-opt no-new-privileges \
+  docker run --rm --label com.docker.compose.project=cluvino-prod --network "$REDE" $HOSTS --cap-drop ALL --security-opt no-new-privileges \
     -v "$PWD/testes/zap:/zap/wrk" "$ZAP" \
     zap-baseline.py -t "https://$alvo.localhost" -c regras.conf -r "relatorio-$alvo.html" -I || falhou=1
 done

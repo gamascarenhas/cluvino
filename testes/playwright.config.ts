@@ -5,7 +5,7 @@ import { defineConfig } from "@playwright/test";
      PASTA_VISUAL: pasta com o exemplo-loja.html e o v1/<prefixo>.js a comparar.
      Padrão: o dist do apps/widget. A linha de base foi gravada com o build do zip original (fase 1).
    - e2e: tudo rodando no Docker, pelos domínios .localhost (docker compose run --rm testes).
-     O certificado é do "tls internal" do Caddy; o Playwright usa ignoreHTTPSErrors (veja o README). */
+     O certificado é da CA local do nginx (infra/nginx/entrada.sh); o Playwright usa ignoreHTTPSErrors (veja o README). */
 const pasta = process.env.PASTA_VISUAL ?? "apps/widget/dist";
 const porta = 4173;
 /** a docs de produção, servida localmente (exportada para os testes) */
@@ -36,7 +36,7 @@ export default defineConfig({
         ignoreHTTPSErrors: true,
         viewport: { width: 1280, height: 800 },
         // O Chromium manda todo *.localhost para 127.0.0.1 sem perguntar ao DNS. Dentro do Docker,
-        // esses nomes precisam ir para o Caddy (o serviço "proxy").
+        // esses nomes precisam ir para o nginx (o serviço "proxy").
         launchOptions: { args: ["--host-resolver-rules=MAP *.localhost proxy, MAP localhost proxy, MAP cluvino.localhost proxy"] },
       },
     },

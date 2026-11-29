@@ -24,7 +24,7 @@ export interface OpcoesBusca {
   /** prazo de toda a detecção */
   sinal: AbortSignal;
   agente: string;
-  /** certificados extras (a CA local do Caddy em desenvolvimento) */
+  /** certificados extras (a CA local do nginx em desenvolvimento) */
   ca?: string;
   /** só para os testes: portas além de 80 e 443 */
   portas?: number[];

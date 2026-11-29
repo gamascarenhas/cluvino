@@ -1,0 +1,57 @@
+# Produção: o app, o site e a docs já compilados (arquivos estáticos na imagem), CSP aplicada e HSTS.
+# POR QUE: CSP sem 'unsafe-inline' e sem 'unsafe-eval' em script-src; os scripts inline do site e da docs
+# entram só pelo hash gerado no build (_csp-scripts.txt, lido pelo entrada.sh em ${CSP_SITE} e ${CSP_DOCS}).
+# 'unsafe-inline' em style-src é risco aceito (S7).
+
+server {
+	listen 443 ssl;
+	server_name ${HOST_APP};
+	include /tmp/nginx/tls-servidor.inc;
+	include /etc/nginx/cluvino/so-cdn.conf;
+	include /etc/nginx/cluvino/seguranca.conf;
+	add_header Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' ${URL_CDN}; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; report-to csp" always;
+	add_header Reporting-Endpoints 'csp="/api/csp"' always;
+	add_header Cross-Origin-Opener-Policy same-origin always;
+	root /srv/app;
+
+	location /api/ {
+		client_max_body_size 64k;
+		include /etc/nginx/cluvino/proxy.conf;
+		proxy_hide_header Cross-Origin-Opener-Policy;
+		# a detecção visita a loja e pode chamar a IA
+		proxy_read_timeout 120s;
+		set $destino api:3000;
+		proxy_pass http://$destino;
+	}
+	# o app é uma página só: caminhos desconhecidos caem no index.html
+	location / {
+		try_files $uri /index.html;
+	}
+}
+
+server {
+	listen 443 ssl;
+	server_name ${HOST_SITE};
+	include /tmp/nginx/tls-servidor.inc;
+	include /etc/nginx/cluvino/so-cdn.conf;
+	include /etc/nginx/cluvino/seguranca.conf;
+	add_header Content-Security-Policy "default-src 'self'; script-src 'self' ${URL_CDN} ${CSP_SITE}; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' ${URL_API}; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'" always;
+	root /srv/site;
+	location = /_csp-scripts.txt {
+		return 404;
+	}
+}
+
+# 'wasm-unsafe-eval' libera só o WebAssembly da busca (Pagefind), não o eval de JavaScript
+server {
+	listen 443 ssl;
+	server_name ${HOST_DOCS};
+	include /tmp/nginx/tls-servidor.inc;
+	include /etc/nginx/cluvino/so-cdn.conf;
+	include /etc/nginx/cluvino/seguranca.conf;
+	add_header Content-Security-Policy "default-src 'self'; script-src 'self' 'wasm-unsafe-eval' ${URL_CDN} ${CSP_DOCS}; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' ${URL_API}; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'" always;
+	root /srv/docs;
+	location = /_csp-scripts.txt {
+		return 404;
+	}
+}

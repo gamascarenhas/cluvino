@@ -1,0 +1,87 @@
+# Desenvolvimento: os domínios .localhost (URL_* do ambiente), HTTPS com a CA local criada pelo entrada.sh.
+# POR QUE Report-Only: o Vite e o Astro injetam scripts inline para recarregar a página, e uma CSP aplicada
+# quebraria isso. A CSP aplicada é testada contra o build de produção (S7). ${CABECALHO_CSP} vem do ambiente.
+# CSP sem 'unsafe-inline' e sem 'unsafe-eval' em script-src, contra XSS; frame-ancestors 'none' contra
+# clickjacking. Em style-src, 'unsafe-inline' é risco aceito: o Cluvino anima por estilos inline.
+
+server {
+	listen 443 ssl;
+	server_name ${HOST_APP};
+	include /tmp/nginx/tls-servidor.inc;
+	include /etc/nginx/cluvino/seguranca.conf;
+	add_header ${CABECALHO_CSP} "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' ${URL_CDN}; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; report-to csp" always;
+	add_header Reporting-Endpoints 'csp="/api/csp"' always;
+	add_header Cross-Origin-Opener-Policy same-origin always;
+
+	location /api/ {
+		# POR QUE: corpo limitado também no nginx, antes de chegar à API (S9)
+		client_max_body_size 64k;
+		include /etc/nginx/cluvino/proxy.conf;
+		proxy_hide_header Cross-Origin-Opener-Policy;
+		# a detecção visita a loja e pode chamar a IA
+		proxy_read_timeout 120s;
+		set $destino api:3000;
+		proxy_pass http://$destino;
+	}
+	location / {
+		include /etc/nginx/cluvino/proxy.conf;
+		# a conexão de recarga do Vite fica aberta enquanto a página estiver aberta
+		proxy_read_timeout 1h;
+		set $destino app:5173;
+		proxy_pass http://$destino;
+	}
+}
+
+server {
+	listen 443 ssl;
+	server_name ${HOST_SITE};
+	include /tmp/nginx/tls-servidor.inc;
+	include /etc/nginx/cluvino/seguranca.conf;
+	add_header ${CABECALHO_CSP} "default-src 'self'; script-src 'self' ${URL_CDN}; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' ${URL_API}; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'" always;
+	location / {
+		include /etc/nginx/cluvino/proxy.conf;
+		proxy_read_timeout 1h;
+		set $destino site:4321;
+		proxy_pass http://$destino;
+	}
+}
+
+# Na docs, a busca (Pagefind) roda em WebAssembly: 'wasm-unsafe-eval' libera só a compilação de WebAssembly,
+# não o eval de JavaScript.
+server {
+	listen 443 ssl;
+	server_name ${HOST_DOCS};
+	include /tmp/nginx/tls-servidor.inc;
+	include /etc/nginx/cluvino/seguranca.conf;
+	add_header ${CABECALHO_CSP} "default-src 'self'; script-src 'self' 'wasm-unsafe-eval' ${URL_CDN}; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' ${URL_API}; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'" always;
+	location / {
+		include /etc/nginx/cluvino/proxy.conf;
+		proxy_read_timeout 1h;
+		set $destino docs:4321;
+		proxy_pass http://$destino;
+	}
+}
+
+# Caixa de entrada do Mailpit. Só em desenvolvimento e testes.
+server {
+	listen 443 ssl;
+	server_name ${HOST_EMAIL};
+	include /tmp/nginx/tls-servidor.inc;
+	location / {
+		include /etc/nginx/cluvino/proxy.conf;
+		proxy_read_timeout 1h;
+		set $destino email:8025;
+		proxy_pass http://$destino;
+	}
+}
+
+# Loja de exemplo para testar a detecção. Só em desenvolvimento e testes.
+server {
+	listen 443 ssl;
+	server_name ${HOST_LOJA};
+	include /tmp/nginx/tls-servidor.inc;
+	root /srv/exemplos;
+	# troca {{env "URL_CDN"}} nas páginas pelo endereço do CDN
+	sub_filter '{{env "URL_CDN"}}' '${URL_CDN}';
+	sub_filter_once off;
+}

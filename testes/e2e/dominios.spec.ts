@@ -38,7 +38,8 @@ for (const [nome, endereco] of [["app", APP], ["site", SITE], ["docs", DOCS]] as
     expect(h["x-content-type-options"]).toBe("nosniff");
     expect(h["referrer-policy"]).toBe("strict-origin-when-cross-origin");
     expect(h["permissions-policy"]).toBe("camera=(), microphone=(), geolocation=(), payment=()");
-    expect(h["server"]).toBeUndefined();
+    // o nginx sempre manda "Server: nginx"; o que não pode sair é a versão
+    expect(h["server"] ?? "").not.toMatch(/[0-9]/);
     if (nome === "app") {
       expect(h["cross-origin-opener-policy"]).toBe("same-origin");
       expect(csp).toContain("report-to csp");

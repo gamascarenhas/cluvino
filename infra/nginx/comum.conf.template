@@ -1,0 +1,79 @@
+# Servidores iguais em dev e em produção. ${HOST_*} e ${URL_*} vêm do entrada.sh (envsubst).
+
+# HTTP só redireciona para HTTPS. Em produção, o módulo ACME responde aqui o desafio HTTP-01 do Let's Encrypt
+# antes desta location (por isso o redirecionamento fica na location, e não no server).
+server {
+	listen 80 default_server;
+	location / {
+		return 308 https://$host$request_uri;
+	}
+}
+
+# Domínio desconhecido no 443: recusa o TLS, sem mostrar certificado nenhum.
+server {
+	listen 443 ssl default_server;
+	ssl_reject_handshake on;
+}
+
+# Saúde para o healthcheck do compose, só dentro do contêiner.
+server {
+	listen 127.0.0.1:8081;
+	access_log off;
+	location = /saude {
+		return 200 "ok\n";
+	}
+}
+
+# Rotas públicas /v1 do widget. O resto do domínio da API não existe para fora.
+server {
+	listen 443 ssl;
+	server_name ${HOST_API};
+	include /tmp/nginx/tls-servidor.inc;
+	include /etc/nginx/cluvino/so-cdn.conf;
+	include /etc/nginx/cluvino/seguranca.conf;
+
+	location /v1/ {
+		# POR QUE: o widget só faz GET; corpo grande nem chega à API (S9)
+		client_max_body_size 1k;
+		include /etc/nginx/cluvino/proxy.conf;
+		set $destino api:3000;
+		proxy_pass http://$destino;
+	}
+	location / {
+		default_type "application/json; charset=utf-8";
+		return 404 '{"erro":"Não encontrado."}';
+	}
+}
+
+# O cluvino.js do site dos clientes (S6). Só /v1/ e as versões fixas /v1.2.3/ são públicos; o resto da pasta
+# (como a loja de exemplo do dist em dev) não sai daqui.
+server {
+	listen 443 ssl;
+	server_name ${HOST_CDN};
+	include /tmp/nginx/tls-servidor.inc;
+	include /etc/nginx/cluvino/so-cdn.conf;
+	root /srv/cdn;
+
+	types {
+		text/javascript js;
+		application/json json;
+	}
+	default_type text/plain;
+	charset utf-8;
+	charset_types text/javascript application/json text/plain;
+
+	# uma versão fixa nunca muda: cache longo
+	location ~ ^/v[0-9]+\.[0-9]+\.[0-9]+/ {
+		include /etc/nginx/cluvino/cdn-cabecalhos.conf;
+		add_header Cache-Control "public, max-age=31536000, immutable" always;
+	}
+	# /v1/ sempre aponta para a última 1.x: cache curto
+	location ^~ /v1/ {
+		include /etc/nginx/cluvino/cdn-cabecalhos.conf;
+		add_header Cache-Control "public, max-age=300" always;
+	}
+	location / {
+		include /etc/nginx/cluvino/cdn-cabecalhos.conf;
+		return 404;
+	}
+}

@@ -22,8 +22,8 @@ export function criarApp() {
   const app = express();
   app.disable("x-powered-by");
   app.set("etag", false);
-  // POR QUE: a API só é alcançada pelo Caddy, então confia em um salto de X-Forwarded-For. Sem isso, todo mundo
-  // aparece com o IP do Caddy e o limite de tentativas de um atacante bloquearia todos os usuários (S4).
+  // POR QUE: a API só é alcançada pelo nginx, então confia em um salto de X-Forwarded-For. Sem isso, todo mundo
+  // aparece com o IP do nginx e o limite de tentativas de um atacante bloquearia todos os usuários (S4).
   app.set("trust proxy", 1);
 
   // POR QUE: sobrecarregada, a API responde 503 na hora em vez de enfileirar até cair (S9).

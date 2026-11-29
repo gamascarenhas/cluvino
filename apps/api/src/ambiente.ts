@@ -61,7 +61,7 @@ if (producao && provedor === "falsa") throw new Error("a IA falsa só existe for
 
 export const detector = {
   permitidos,
-  /** CA raiz do Caddy em dev, lida na hora da detecção (o Caddy pode subir depois da API) */
+  /** CA local do nginx em dev, lida na hora da detecção (o nginx pode subir depois da API) */
   caArquivo: process.env.DETECTOR_CA,
   agente: `CluvinoDetector/1.0 (+${process.env.URL_SITE ?? "https://cluvino.com"}/detector)`,
   // POR QUE: a IA_CHAVE existe só aqui no servidor; nunca vai para o app, o widget, o log ou uma mensagem de erro

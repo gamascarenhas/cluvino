@@ -133,9 +133,6 @@ services:
 
   api:
     <<: *node
-    # POR QUE: o Caddy guarda a CA local numa pasta 0700 do usuário dele (10001). Em dev, a API roda com esse mesmo
-    # uid sem privilégio só para conseguir ler a CA e confiar em https://loja.cluvino.localhost. Em produção não há CA local.
-    user: "10001:10001"
     command: npm run dev -w @cluvino/api
     environment:
       <<: *urls
@@ -150,12 +147,12 @@ services:
       CHOKIDAR_USEPOLLING: "true"
       # detector: só em dev e testes pode visitar a loja de exemplo, que está na rede interna
       DETECTOR_HOSTS_PERMITIDOS: loja.cluvino.localhost
-      DETECTOR_CA: /data/caddy/pki/authorities/local/root.crt
+      DETECTOR_CA: /certs/ca.crt
       IA_PROVEDOR: ${IA_PROVEDOR:-nenhum}
       IA_CHAVE: ${IA_CHAVE:-}
       IA_MODELO: ${IA_MODELO:-}
-    # só leitura: a CA local do Caddy, para o detector confiar em https://loja.cluvino.localhost
-    volumes: [".:/repo", "node_modules:/repo/node_modules", "caddy_data:/data:ro"]
+    # só leitura: a CA local do nginx, para o detector confiar em https://loja.cluvino.localhost
+    volumes: [".:/repo", "node_modules:/repo/node_modules", "certificados:/certs:ro"]
     depends_on:
       deps: { condition: service_completed_successfully }
       db: { condition: service_healthy }
@@ -167,23 +164,26 @@ services:
       interval: 2s
       retries: 60
 
+  # nginx na frente de tudo, com HTTPS pela CA local (infra/nginx)
   proxy:
     <<: *endurecido
-    build: { context: infra/caddy }
-    image: cluvino-caddy
-    user: caddy
-    environment: *urls
+    build: { context: ., dockerfile: infra/nginx/Dockerfile, target: dev }
+    image: cluvino-nginx
+    user: nginx
+    environment:
+      <<: *urls
+      CERTIFICADOS: local
+      # em dev a CSP é Report-Only (o Vite e o Astro injetam scripts para recarregar a página)
+      CABECALHO_CSP: ${CABECALHO_CSP:-Content-Security-Policy-Report-Only}
     # PORTA_HTTP e PORTA_HTTPS mudam só as portas do Windows, se 80 ou 443 já estiverem em uso
     ports: ["${PORTA_HTTP:-80}:80", "${PORTA_HTTPS:-443}:443"]
     # porta baixa sem root e sem capability
     sysctls: { net.ipv4.ip_unprivileged_port_start: 0 }
     volumes:
-      - ./infra/Caddyfile:/etc/caddy/Caddyfile:ro
       - ./apps/widget/dist:/srv/cdn:ro
       - ./exemplos:/srv/exemplos:ro
       # a CA local fica num volume nomeado, para não mudar a cada reinício
-      - caddy_data:/data
-      - caddy_config:/config
+      - certificados:/certs
     depends_on:
       app: { condition: service_healthy }
       api: { condition: service_healthy }
@@ -194,10 +194,10 @@ services:
     cpus: 1
     networks:
       default:
-        # dentro dos contêineres, os domínios .localhost precisam chegar ao Caddy, e não ao próprio contêiner
+        # dentro dos contêineres, os domínios .localhost precisam chegar ao nginx, e não ao próprio contêiner
         aliases: [cluvino.localhost, app.cluvino.localhost, docs.cluvino.localhost, api.cluvino.localhost, cdn.cluvino.localhost, loja.cluvino.localhost, email.cluvino.localhost]
     healthcheck:
-      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:2019/config/"]
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8081/saude"]
       interval: 2s
       retries: 30
 
@@ -220,7 +220,6 @@ services:
     volumes:
       - .:/repo
       - node_modules:/repo/node_modules:ro
-      - caddy_data:/data:ro
     command: npx playwright test -c testes/playwright.config.ts
     depends_on:
       proxy: { condition: service_healthy }
@@ -321,6 +320,5 @@ services:
 volumes:
   wordpress:
   node_modules:
-  caddy_data:
-  caddy_config:
+  certificados:
   banco:

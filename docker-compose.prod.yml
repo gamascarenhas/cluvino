@@ -23,26 +23,29 @@ x-endurecido: &endurecido
     options: { max-size: "20m", max-file: "10" }
 
 services:
-  # A única coisa exposta: o Caddy, nas portas 80 e 443 (S8)
+  # A única coisa exposta: o nginx, nas portas 80 e 443 (S8). Certificados do Let's Encrypt pelo módulo ACME
+  # oficial do nginx, guardados no volume acme (veja infra/nginx/entrada.sh).
   web:
     <<: *endurecido
     build:
       context: .
-      dockerfile: infra/prod/Dockerfile.web
+      dockerfile: infra/nginx/Dockerfile
+      target: producao
       args:
         <<: *urls
         CLUVINO_SITE_ID: ${CLUVINO_SITE_ID:-cluvinoo}
     image: cluvino-web:producao
-    user: caddy
+    user: nginx
     ports: ["80:80", "443:443"]
     sysctls: { net.ipv4.ip_unprivileged_port_start: 0 }
     environment:
       <<: *urls
       EMAIL_ACME: ${EMAIL_ACME:?defina EMAIL_ACME}
+      CERTIFICADOS: letsencrypt
       CDN: ${CDN:-nenhum}
     volumes:
-      - caddy_data:/data
-      - caddy_config:/config
+      # conta do Let's Encrypt, certificados e chaves (dado sensível)
+      - acme:/var/lib/nginx-acme
       # o cluvino.js e as versões fixas, atualizados só pelo workflow de publicação do CI
       - ${PASTA_CDN:-/srv/cluvino/cdn}:/srv/cdn:ro
     networks: [borda, aplicacao]
@@ -50,6 +53,10 @@ services:
       api: { condition: service_healthy }
     mem_limit: 256m
     cpus: 1
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8081/saude"]
+      interval: 10s
+      retries: 12
 
   api:
     <<: *endurecido
@@ -136,6 +143,5 @@ networks:
   banco: { internal: true }
 
 volumes:
-  caddy_data:
-  caddy_config:
+  acme:
   banco:

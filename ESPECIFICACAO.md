@@ -53,7 +53,7 @@ POR QUE: 2025 e 2026 tiveram uma onda de pacotes npm sequestrados que roubavam t
 - **Auditoria contínua.** `npm audit --audit-level=high` e `npm audit signatures` no CI, falhando o build. Dependabot ligado para npm, Docker e GitHub Actions, agrupando atualizações e esperando alguns dias após a publicação antes de propor.
 - **GitHub Actions travadas.** Toda ação de terceiros é fixada pelo SHA completo do commit, não por tag (`uses: actions/checkout@<sha> # v4.x`). Todo workflow começa com `permissions: contents: read` e só pede mais onde precisa. Nunca use `pull_request_target` com checkout do código do PR. Nenhum segredo fica disponível em workflows de PR.
 - **Publicação só pelo CI.** O `cluvino.js` de produção só é publicado por um workflow da branch `main` protegida, nunca da máquina de ninguém. O build registra o SHA-256 de cada arquivo publicado.
-- **Imagens Docker fixadas.** Imagens base fixadas por versão e por digest (`node:24.x-bookworm-slim@sha256:...`, `postgres:16.x@sha256:...`, `caddy:2.x@sha256:...`). O CI roda um scanner de imagem (Trivy) e falha com vulnerabilidade crítica ou alta que tenha correção.
+- **Imagens Docker fixadas.** Imagens base fixadas por versão e por digest (`node:24.x-bookworm-slim@sha256:...`, `postgres:16.x@sha256:...`, `alpine:3.x@sha256:...` para o nginx). O CI roda um scanner de imagem (Trivy) e falha com vulnerabilidade crítica ou alta que tenha correção.
 - **Varredura de segredos.** `gitleaks` no CI e como hook de pre-commit. O repositório é público, então um segredo commitado deve ser tratado como vazado: troque o segredo, não basta apagar o commit.
 
 O que eu preciso fazer à mão no GitHub e no npm (liste para mim no fim da fase 1, eu faço): 2FA na minha conta, proteção da branch `main` (PR obrigatório, checks obrigatórios, sem force push), secret scanning com push protection, Dependabot alerts e CodeQL ligados.
@@ -65,7 +65,7 @@ POR QUE: em outubro de 2026 o Node.js corrigiu a CVE-2026-111497 ("Node2Shell"),
 - Node **24.22.1 ou mais novo** em tudo: imagens, CI e `engines` no `package.json` (`"node": ">=24.22.1"`). O build falha em versão menor.
 - No Express, `express.json({ limit: "64kb", inflate: false })`. O app não precisa de corpos compactados. Recuse com 415 qualquer requisição com `Content-Encoding` no corpo.
 - Postgres 16 na última versão menor. **Não instale a extensão `pgcrypto`** (há relato de estouro de memória explorável nela em 2026). O `gen_random_uuid()` já vem no Postgres desde a versão 13, sem extensão.
-- O README explica como atualizar Node, Postgres e Caddy quando sair correção de segurança, e o Dependabot cuida das imagens.
+- O README explica como atualizar Node, Postgres e nginx quando sair correção de segurança, e o Dependabot cuida das imagens.
 
 ### S3. Contas, senhas e sessões
 
@@ -98,7 +98,7 @@ POR QUE: injeção, acesso a dados de outro cliente (IDOR) e configuração mali
   - descarta as chaves `__proto__`, `constructor` e `prototype` em qualquer nível (contra poluição de protótipo);
   - limita profundidade, quantidade de chaves e tamanho de cada texto;
   - não usa expressão regular que possa travar com entrada maliciosa (ReDoS); as que existirem são simples e têm teste com entrada longa.
-- `app.set("trust proxy", 1)` só porque a API fica atrás do Caddy, e o Caddy é o único caminho até ela. Sem isso, todo mundo aparece com o IP do Caddy, e o limite de requisições de um atacante bloquearia todos os usuários.
+- `app.set("trust proxy", 1)` só porque a API fica atrás do nginx, e o nginx é o único caminho até ela. Sem isso, todo mundo aparece com o IP do nginx, e o limite de requisições de um atacante bloquearia todos os usuários.
 - Erros: o cliente recebe uma mensagem curta em português e um código de rastreio. O log guarda o detalhe. Nunca devolva stack trace, SQL ou caminho de arquivo.
 - Logs estruturados em JSON, **sem** senha, token, cookie, código de 2FA, corpo de requisição de conta nem configuração inteira. E-mail no log só mascarado (`g***@dominio.com`).
 - Log de auditoria por usuário: login, falha de login, troca de senha, 2FA, recuperação, criação e exclusão de site. Ele aparece na tela Conta como "atividade recente".
@@ -135,7 +135,7 @@ POR QUE: um script nosso roda com todos os poderes dentro da página de cada cli
 ### S7. Cabeçalhos e navegador (site, app e docs)
 
 - **CSP rígida** em app, site e docs, sem `unsafe-inline` e sem `unsafe-eval` em `script-src`, e `frame-ancestors 'none'` contra clickjacking (o app nunca abre dentro de iframe). O `report-to` fica configurado no app para eu saber de violações.
-  - Site e docs são estáticos, servidos pelo Caddy, então não dá para usar nonce: use **hashes** dos scripts inline que o Astro e o Starlight geram (pelo suporte a CSP do próprio Astro, se a versão usada tiver, ou gerando os hashes no build) ou mova esses scripts para arquivos.
+  - Site e docs são estáticos, servidos pelo nginx, então não dá para usar nonce: use **hashes** dos scripts inline que o Astro e o Starlight geram (pelo suporte a CSP do próprio Astro, se a versão usada tiver, ou gerando os hashes no build) ou mova esses scripts para arquivos.
   - Em `style-src`, `'unsafe-inline'` é aceito: o Cluvino usa estilos inline nas animações, e o Astro escreve esses estilos no HTML. É um risco baixo, desde que `script-src` continue rígido. Registre isso como risco aceito no relatório da fase 10.
   - Em desenvolvimento, o Vite e o Astro injetam scripts inline para recarregar a página, e uma CSP rígida quebraria isso. Use `Content-Security-Policy-Report-Only` em dev e a CSP de verdade só nos builds de produção. Os testes de cabeçalho da S11 rodam contra o build de produção.
 - Também: `Strict-Transport-Security: max-age=63072000; includeSubDomains; preload` em produção, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy` desligando câmera, microfone, localização e pagamento, e `Cross-Origin-Opener-Policy: same-origin` no app.
@@ -147,7 +147,7 @@ POR QUE: um script nosso roda com todos os poderes dentro da página de cada cli
 
 POR QUE: Postgres e painéis expostos na internet, contêineres rodando como root e o socket do Docker montado são portas de entrada comuns para ransomware e mineradores.
 
-- Em produção, **só o Caddy expõe portas** (80 e 443). Postgres e API ficam numa rede interna do Docker, sem `ports:`. Em desenvolvimento, o Postgres escuta só em `127.0.0.1`, se precisar ser exposto.
+- Em produção, **só o nginx expõe portas** (80 e 443). Postgres e API ficam numa rede interna do Docker, sem `ports:`. Em desenvolvimento, o Postgres escuta só em `127.0.0.1`, se precisar ser exposto.
 - Todo contêiner roda com usuário sem privilégios, `read_only: true` (com `tmpfs` onde precisar escrever), `cap_drop: [ALL]`, `security_opt: [no-new-privileges:true]` e limites de memória e CPU. Nenhum contêiner monta `/var/run/docker.sock`.
 - Segredos de produção (`SEGREDO_SESSAO`, `DATABASE_URL`, `IA_CHAVE`) entram por `secrets:` do Docker Compose ou por um `.env` com permissão `600` fora do repositório. Nunca entram na imagem, em `ARG` de build ou em log.
 - O `SEGREDO_SESSAO` tem pelo menos 32 bytes aleatórios. A API se recusa a subir em produção com segredo curto, com o valor do `.env.exemplo` ou com `NODE_ENV` diferente de `production`.
@@ -158,9 +158,9 @@ POR QUE: Postgres e painéis expostos na internet, contêineres rodando como roo
 
 POR QUE: uma VPS sozinha cai com qualquer ataque volumétrico, e cada visitante de cada cliente bate no CDN e na API. Por isso o Cluvino precisa de uma camada na frente.
 
-- Deixe preparado e documentado um **CDN com proteção contra DDoS na frente** (por exemplo, o Cloudflare no plano gratuito) para `cluvino.com`, `cdn.cluvino.com` e `api.cluvino.com`. O Caddy aceita conexões só dos IPs desse CDN, e o IP real do visitante vem do cabeçalho do CDN. Isso não muda nada em desenvolvimento e entra no README como passo da publicação.
+- Deixe preparado e documentado um **CDN com proteção contra DDoS na frente** (por exemplo, o Cloudflare no plano gratuito) para `cluvino.com`, `cdn.cluvino.com` e `api.cluvino.com`. O nginx aceita conexões só dos IPs desse CDN, e o IP real do visitante vem do cabeçalho do CDN. Isso não muda nada em desenvolvimento e entra no README como passo da publicação.
 - A rota pública já tem `Cache-Control: public, max-age=300`, e o CDN guarda as respostas: um pico de visitas num cliente não chega à API.
-- Limites no Caddy e na API: tempo máximo de leitura de cabeçalho e corpo (contra Slowloris), número máximo de conexões, e limite de requisições por IP nas rotas públicas e do app.
+- Limites no nginx e na API: tempo máximo de leitura de cabeçalho e corpo (contra Slowloris), número máximo de conexões, e limite de requisições por IP nas rotas públicas e do app.
 - A API responde rápido quando está sobrecarregada (com 503 e `Retry-After`), em vez de enfileirar até cair. O pool do `pg` tem tamanho máximo e tempo limite de consulta (`statement_timeout`).
 - O widget, se a API cair ou demorar, aparece com o padrão (seção 13) e não tenta de novo em laço.
 
@@ -293,7 +293,7 @@ apps/
   api/           servidor (Express)
   wordpress/     plugin de WordPress e WooCommerce (PHP)
 infra/
-  Caddyfile      roteamento dos domínios
+  nginx/         roteamento dos domínios (dev e borda de produção)
 exemplos/        lojas de teste para a detecção, servidas em loja.cluvino.localhost
 testes/          Playwright de ponta a ponta e visual
 docker-compose.yml
@@ -322,19 +322,19 @@ docker compose up
 
 | Serviço | O que faz |
 | --- | --- |
-| `proxy` | Caddy nas portas 80 e 443, com HTTPS local automático (`tls internal`); roteia cada domínio `.localhost` para o serviço certo |
+| `proxy` | nginx nas portas 80 e 443, com HTTPS por uma CA local criada na primeira subida; roteia cada domínio `.localhost` para o serviço certo |
 | `db` | Postgres 16, com volume persistente e verificação de saúde |
 | `api` | o servidor, que sobe depois de o banco estar saudável e roda as migrações sozinho |
 | `app`, `site`, `docs` | os servidores de desenvolvimento de cada um |
-| `widget` | build do `cluvino.js` em modo de observação; o Caddy serve o resultado em `cdn.cluvino.localhost` |
+| `widget` | build do `cluvino.js` em modo de observação; o nginx serve o resultado em `cdn.cluvino.localhost` |
 | `email` | Mailpit, que recebe os e-mails de desenvolvimento e testes sem enviar para ninguém |
 | `testes` | Playwright, só sobe com `docker compose run --rm testes`, fica num `profile` próprio para não subir com o resto |
 
-O serviço `proxy` recebe em `networks.aliases` todos os domínios `.localhost` da tabela abaixo. Sem isso, dentro de um contêiner `app.cluvino.localhost` aponta para o próprio contêiner, e não para o Caddy. Isso vale para o `testes` e para o detector da `api`.
+O serviço `proxy` recebe em `networks.aliases` todos os domínios `.localhost` da tabela abaixo. Sem isso, dentro de um contêiner `app.cluvino.localhost` aponta para o próprio contêiner, e não para o nginx. Isso vale para o `testes` e para o detector da `api`.
 
-Os dados do Caddy (`/data`) ficam num volume nomeado, para a CA local não mudar a cada reinício. A `api` e o `testes` montam esse volume só para leitura. A `api` usa `NODE_EXTRA_CA_CERTS` apontando para a CA raiz do Caddy (`/data/caddy/pki/authorities/local/root.crt`). Sem isso, o detector recusa o certificado local quando visitar `https://loja.cluvino.localhost`. Em produção essa variável não existe.
+A CA local e o certificado dos domínios ficam num volume nomeado (`certificados`, em `/certs`), para a CA não mudar a cada reinício. A `api` monta esse volume só para leitura e confia na CA (`/certs/ca.crt`, pela variável `DETECTOR_CA`). Sem isso, o detector recusa o certificado local quando visitar `https://loja.cluvino.localhost`. Em produção essa variável não existe.
 
-**Roteamento no Caddy:**
+**Roteamento no nginx:**
 
 | Domínio | Vai para |
 | --- | --- |
@@ -362,15 +362,15 @@ Os domínios em desenvolvimento são os `.localhost` e em produção os `cluvino
 
 - Ative a observação de arquivos por varredura nos servidores de desenvolvimento, porque a observação nativa falha em pastas montadas no Windows.
 - Não monte o `node_modules` da máquina dentro dos contêineres; use volumes próprios.
-- Explique no `README.md` como confiar no certificado local do Caddy.
+- Explique no `README.md` como confiar no certificado local do nginx.
 - Explique o que fazer se algum programa não resolver `*.localhost`: Chrome e Firefox resolvem sozinhos, e para o resto vale uma linha no arquivo `hosts`.
 
 **Produção:**
 
 - O alvo é **uma VPS com uma instância de cada serviço**. As migrações ao subir e o limite de requisições guardado em memória dependem disso. Deixe um comentário `// POR QUE:` nesses dois pontos dizendo o que muda se um dia houver mais de uma instância.
 - Backup diário do Postgres com `pg_dump`, num serviço do próprio `docker-compose.prod.yml`, guardando os últimos 7 dias num volume.
-- `docker-compose.prod.yml` com imagens de build em estágios, enxutas, usuário sem privilégios e Caddy com certificados de verdade para `cluvino.com`.
-- Site e docs saem como arquivos estáticos servidos pelo Caddy.
+- `docker-compose.prod.yml` com imagens de build em estágios, enxutas, usuário sem privilégios e nginx com certificados de verdade para `cluvino.com` (Let's Encrypt pelo módulo ACME oficial do nginx).
+- Site e docs saem como arquivos estáticos servidos pelo nginx.
 - `cluvino.js` sai com cache curto em `/v1/cluvino.js`.
 
 ## 5. Identidade visual comum
@@ -663,7 +663,7 @@ A detecção fica num módulo próprio do widget, `deteccao/`, com um arquivo po
 
 Use Vitest para os testes de unidade e Playwright para os de ponta a ponta, rodando dentro do Docker com `docker compose run --rm testes`.
 
-O contêiner `testes` alcança os domínios `.localhost` pelos `networks.aliases` do `proxy` (seção 4). Como o certificado é do `tls internal` do Caddy, o Playwright usa `ignoreHTTPSErrors: true`, ou monta a CA raiz do Caddy e confia nela. Escolha um dos dois e registre no `README.md`.
+O contêiner `testes` alcança os domínios `.localhost` pelos `networks.aliases` do `proxy` (seção 4). Como o certificado é da CA local do nginx, o Playwright usa `ignoreHTTPSErrors: true`, ou monta essa CA e confia nela. Escolha um dos dois e registre no `README.md`.
 
 Cada fase escreve os testes do que construiu. Esta seção é a lista do que precisa estar coberto ao fim de todas as fases.
 
@@ -717,7 +717,7 @@ Faça uma fase por sessão. Ao fim de cada uma: testes da fase passando, commit,
 | Fase | O que fazer | Pronto quando |
 | --- | --- | --- |
 | 1 | Passo 0 (git, zip em `_original/`, Graphify), a linha de base visual da seção 2, ainda com o código original, e a base de segurança da S1: `.npmrc`, `gitleaks`, Dependabot, `SECURITY.md` e o workflow de CI com auditoria | capturas gravadas em `testes/visual/base/`; grafo do original lido; CI verde; lista do que eu preciso ligar à mão no GitHub |
-| 2 | Estrutura do monorepo, Docker e Caddy com páginas provisórias, já com os contêineres endurecidos da S8 e os cabeçalhos da S7; copiar o zip para `packages/`, `apps/widget` e `apps/app` (o `Configurador.tsx` vai para o app, que por enquanto só mostra ele na página inicial) e trocar o nome para Cluvino | `docker compose up` sobe tudo nos domínios `.localhost`, incluindo a `loja`; o configurador abre em `app.cluvino.localhost`; teste visual bate com a linha de base; build do widget mostra o tamanho com gzip |
+| 2 | Estrutura do monorepo, Docker e nginx com páginas provisórias, já com os contêineres endurecidos da S8 e os cabeçalhos da S7; copiar o zip para `packages/`, `apps/widget` e `apps/app` (o `Configurador.tsx` vai para o app, que por enquanto só mostra ele na página inicial) e trocar o nome para Cluvino | `docker compose up` sobe tudo nos domínios `.localhost`, incluindo a `loja`; o configurador abre em `app.cluvino.localhost`; teste visual bate com a linha de base; build do widget mostra o tamanho com gzip |
 | 3 | API e banco: migrações, semente do site de demonstração, contas com tudo da S3 (verificação de e-mail, 2FA, sessões), sites, rota pública, S4 e S10 | testes de API da seção 14 e de segurança da S11 que valem para a API passando, menos os do assistente de detecção |
 | 4 | App do cliente: conta, meus sites, aparência, instalar e conta | criar conta, montar, salvar e ver na lista funcionam num teste de ponta a ponta; o app passa no teste de 390 pixels |
 | 5 | Detecção no widget: as 4 camadas, o campo `deteccao` no `normalizar()`, o modo de teste e a tela de regras no app | testes de `normalizar` e de detecção passando; widget abaixo de 35 KB com gzip |
@@ -738,7 +738,7 @@ Escreva o `README.md` da raiz com:
 - como publicar em produção em `cluvino.com`, com o `cluvino.js` no CDN;
 - como o `/v1/` funciona para não quebrar quem já instalou;
 - como fazer e restaurar o backup do banco;
-- segurança: endurecimento da VPS, CDN contra DDoS na frente, como trocar segredos vazados, como atualizar Node, Postgres e Caddy quando sair correção, e o que fazer num incidente (derrubar sessões, trocar segredos, avisar clientes e a ANPD quando a LGPD exigir).
+- segurança: endurecimento da VPS, CDN contra DDoS na frente, como trocar segredos vazados, como atualizar Node, Postgres e nginx quando sair correção, e o que fazer num incidente (derrubar sessões, trocar segredos, avisar clientes e a ANPD quando a LGPD exigir).
 
 No fim de cada fase, me diga em poucas linhas:
 

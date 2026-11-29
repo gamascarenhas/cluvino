@@ -138,7 +138,7 @@ jobs:
       - name: Trivy
         run: |
           mkdir -p "$RUNNER_TEMP/imagens"
-          for imagem in cluvino-caddy cluvino-node-dev cluvino-postgres cluvino-api:producao cluvino-web:producao cluvino-backup:producao; do
+          for imagem in cluvino-nginx cluvino-node-dev cluvino-postgres cluvino-api:producao cluvino-web:producao cluvino-backup:producao; do
             arquivo="$(echo "$imagem" | tr : -)"
             docker save "$imagem" -o "$RUNNER_TEMP/imagens/$arquivo.tar"
             docker run --rm -v "$RUNNER_TEMP/imagens:/imagens:ro" \

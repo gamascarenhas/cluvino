@@ -1,5 +1,5 @@
 /* Depois do build: junta os hashes SHA-256 de todos os scripts inline do dist e grava em dist/_csp-scripts.txt.
-   POR QUE: o site é estático e servido pelo Caddy, então não dá para usar nonce. A CSP de produção libera só estes
+   POR QUE: o site é estático e servido pelo nginx, então não dá para usar nonce. A CSP de produção libera só estes
    scripts inline, pelo hash; qualquer outro script inline (injetado) é bloqueado (S7). */
 import { createHash } from "node:crypto";
 import fs from "node:fs";

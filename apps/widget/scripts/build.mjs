@@ -75,7 +75,7 @@ const opcoes = {
   logLevel: "warning",
 };
 
-// limpa só o conteúdo: a pasta dist fica montada no Caddy e não pode ser trocada por outra
+// limpa só o conteúdo: a pasta dist fica montada no nginx e não pode ser trocada por outra
 fs.rmSync(`${DIST}/v1`, { recursive: true, force: true });
 fs.mkdirSync(`${DIST}/v1`, { recursive: true });
 

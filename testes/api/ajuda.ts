@@ -5,7 +5,7 @@ import { expect, request as pw, type APIRequestContext } from "@playwright/test"
 const v = (n: string) => { const x = process.env[n]; if (!x) throw new Error(`falta ${n}`); return x; };
 export const APP = v("URL_APP"), API = v("URL_API"), MAILPIT = v("MAILPIT_URL"), API_DIRETA = v("API_DIRETA");
 
-/** Contexto que fala com o app pelo Caddy (HTTPS, cookie de sessão), como o navegador. */
+/** Contexto que fala com o app pelo nginx (HTTPS, cookie de sessão), como o navegador. */
 export const contexto = () => pw.newContext({ baseURL: APP, ignoreHTTPSErrors: true, extraHTTPHeaders: { Origin: APP } });
 
 /** Contexto direto na API, fingindo um IP de cliente (X-Forwarded-For). Só a rede interna alcança. */

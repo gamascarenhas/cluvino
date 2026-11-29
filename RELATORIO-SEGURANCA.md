@@ -12,12 +12,12 @@ Revisão final do Cluvino (S11), feita em 29/11/2026 sobre o código inteiro, co
 | Autorização e IDOR (S4) | toda consulta com `:id` filtra por `usuario_id` no próprio `where`; testes de IDOR em todas as rotas | ok |
 | SQL injection | todo SQL com parâmetros (`$1`); testes nos campos de login, nome e domínio | ok |
 | CSRF | `Origin` igual a `URL_APP` ou `Sec-Fetch-Site: same-origin` em todo método que muda algo; nenhum `GET` muda estado | ok |
-| Corpo e compressão | 64 KB no Caddy e no Express; `Content-Encoding` recusado com 415 (CVE-2026-111497) | ok |
+| Corpo e compressão | 64 KB no nginx e no Express; `Content-Encoding` recusado com 415 (CVE-2026-111497) | ok |
 | Rota pública `/v1` | só sites de conta confirmada; ID fora do formato não consulta o banco; limite por IP | ok |
 | Detector (S5) | SSRF (rebinding, `[::1]`, IP decimal, redirecionamento), `robots.txt`, injeção de prompt com IA falsa | ok |
 | Widget (S6) | lint proíbe `eval`, `new Function`, `innerHTML`, `outerHTML`, `insertAdjacentHTML`, `document.write`, `setTimeout` com texto e `dangerouslySetInnerHTML`; o build do widget roda o lint antes | ok |
 | XSS (S7) | teste `e2e/xss.spec.ts`: configuração e nome com `<script>`, `onerror=`, `javascript:` e CSS malicioso no widget e no app | nada executa |
-| Cabeçalhos (S7) | `prod/csp.spec.ts` contra o `docker-compose.prod.yml`: CSP aplicada (não Report-Only), hashes no site e na docs, HSTS, nosniff, Referrer-Policy, Permissions-Policy, COOP e `report-to` no app, sem `Server` | ok, depois do achado 1 |
+| Cabeçalhos (S7) | `prod/csp.spec.ts` contra o `docker-compose.prod.yml`: CSP aplicada (não Report-Only), hashes no site e na docs, HSTS, nosniff, Referrer-Policy, Permissions-Policy, COOP e `report-to` no app, `Server` sem versão | ok, depois do achado 1 |
 | Análise estática | `eslint-plugin-security` (API, widget, pacotes, scripts) e CodeQL `security-extended` no CI, que falha com alerta de severidade 7 ou mais | lint limpo; CodeQL: 4 alertas, 2 corrigidos (itens 4 e 5), 2 falso positivo com a regra excluída (ver abaixo) |
 | Varredura dinâmica | OWASP ZAP 2.17.0 baseline contra site, app, docs e API da produção local (`scripts/zap.sh`) | 0 FAIL, 0 WARN fora dos riscos aceitos |
 | Contêineres e imagens (S8) | `scripts/conferir-compose.mjs` (dev, testes, zap e produção); Trivy nas 6 imagens | ok |
@@ -25,7 +25,7 @@ Revisão final do Cluvino (S11), feita em 29/11/2026 sobre o código inteiro, co
 
 ## O que foi corrigido nesta fase
 
-1. **Resposta de erro sem os cabeçalhos de segurança (médio, achado do ZAP).** No Caddy, o bloco `header` com `-Server` é aplicado só quando a rota normal responde. Um 404 do `file_server` saía sem HSTS, nosniff, Referrer-Policy e Permissions-Policy, e com `Server: Caddy`. Correção: `handle_errors` no snippet `seguranca` reaplica os cabeçalhos, com CSP `default-src 'none'` (`infra/prod/Caddyfile`). Teste: "resposta de erro (404) também leva os cabeçalhos de segurança".
+1. **Resposta de erro sem os cabeçalhos de segurança (médio, achado do ZAP).** No Caddy, usado até então, um 404 saía sem HSTS, nosniff, Referrer-Policy e Permissions-Policy. Depois a borda passou para o nginx: todo `add_header` usa `always`, que vale também para 404 e 502. Cada `location` com cabeçalho próprio inclui de novo o `seguranca.conf`, porque no nginx um `add_header` na `location` apaga os herdados (`infra/nginx/`). Teste: "resposta de erro (404) também leva os cabeçalhos de segurança", que passou contra o nginx de produção.
 2. **Tempo de resposta revelava se o e-mail tem conta (médio).** Em `POST /api/senha/esqueci` e `POST /api/contas`, o trabalho no banco que só existe quando o e-mail tem conta era esperado antes de responder. A diferença de alguns milissegundos dava para medir. Correção: esse trabalho roda depois da resposta (`depois()` em `rotas/contas.ts`). As respostas já eram iguais no texto.
 3. **Regex com quantificadores aninhados (baixo, achado do `eslint-plugin-security`).** A validação de e-mail e de domínio em `validacao.ts` e a montagem de RegExp dinâmica nas heurísticas do detector foram reescritas sem regex vulnerável a ReDoS.
 
@@ -44,6 +44,7 @@ Havia 2 alertas: `POST /api/sites/:id/detectar` (`rotas/deteccao.ts`) e `POST /a
 | Sem SRI no `/v1/cluvino.js` do nosso próprio site | o `/v1/` muda a cada versão 1.x. Quem quer SRI usa a versão fixa (`/v1.0.0/`), que tem o hash publicado |
 | Sem `Cross-Origin-Embedder-Policy` | nenhuma página precisa de isolamento entre origens. O widget é carregado de outra origem de propósito |
 | `Cache-Control` público em páginas estáticas | é o que segura picos de visita (S9). Nenhuma delas tem dado de usuário |
+| `Server: nginx` (sem versão) | o nginx oficial não permite tirar o cabeçalho sem um módulo de terceiros; `server_tokens off` esconde a versão, que é o que importa (regra 10036 do ZAP) |
 | Limites e contadores em memória | o alvo é uma VPS com uma instância da API. Com mais de uma, os contadores vão para o Postgres ou o Redis (comentado em `seguranca/limite.ts`) |
 | Erro detalhado do Astro em dev (`/@fs/...` responde 500 com detalhes) | só existe no servidor de desenvolvimento. A produção é estática e passa no ZAP |
 | CSP Report-Only e sem HSTS em dev | exigido pela especificação (S7): o Vite e o Astro injetam scripts inline para recarregar a página |

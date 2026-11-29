@@ -58,13 +58,15 @@ Nesse caso a recarga automática pelo navegador pode não funcionar, porque ela 
 
 ### Confiar no certificado local
 
-O Caddy cria uma autoridade certificadora local, guardada no volume `caddy_data`, que não muda entre reinícios. Para o navegador confiar nela no Windows:
+Na primeira subida, o `proxy` (nginx) cria uma autoridade certificadora local, "Cluvino CA local (desenvolvimento)", e o certificado dos domínios `.localhost` assinado por ela. Os dois ficam no volume `certificados` e não mudam entre reinícios; o certificado dos domínios é refeito sozinho perto de vencer. A chave da CA não sai desse volume. Para o navegador confiar nela no Windows (PowerShell, na pasta do projeto):
 
-```bash
-docker compose cp proxy:/data/caddy/pki/authorities/local/root.crt ./caddy-raiz.crt
-certutil.exe -user -addstore Root caddy-raiz.crt
-rm caddy-raiz.crt
+```powershell
+docker compose cp proxy:/certs/ca.crt .cluvino-ca.crt
+certutil -user -addstore Root .cluvino-ca.crt
+Remove-Item .cluvino-ca.crt
 ```
+
+Para tirar depois: `certutil -user -delstore Root "Cluvino CA local (desenvolvimento)"`. Se o volume `certificados` for apagado, a CA muda e o passo acima precisa ser repetido.
 
 Feche e abra o navegador. O Firefox usa a lista do Windows com `security.enterprise_roots.enabled` em `true` (`about:config`).
 
@@ -88,7 +90,7 @@ Chrome, Edge e Firefox mandam qualquer `*.localhost` para a sua máquina sozinho
 | `api` | Express com `tsx watch`; roda as migrações ao subir |
 | `db` | Postgres 16, sem porta para fora; a API usa um usuário sem superusuário |
 | `email` | Mailpit |
-| `proxy` | Caddy: HTTPS local, domínios e cabeçalhos de segurança |
+| `proxy` | nginx: HTTPS pela CA local, domínios e cabeçalhos de segurança |
 | `testes` | Playwright; só sobe com `docker compose run --rm testes` |
 
 Todos rodam sem root, com sistema de arquivos só de leitura, `cap_drop: [ALL]`, `no-new-privileges` e limites de memória e CPU. Só o `proxy` expõe portas. O `scripts/conferir-compose.mjs` confere isso no CI. No Windows, o `node_modules` fica num volume do Docker, e os servidores observam os arquivos por varredura.
@@ -121,7 +123,7 @@ docker compose run --rm testes                 # visual, API e ponta a ponta
 docker compose exec widget npm run unitarios   # Vitest: normalizar, regras de detecção e detector
 ```
 
-Tudo roda dentro do Docker, pelos domínios `.localhost`. O certificado local é aceito com `ignoreHTTPSErrors` do Playwright (escolha registrada aqui, em vez de montar a CA no navegador). Dentro do Docker, o Chromium é apontado para o Caddy com `--host-resolver-rules`, porque ele resolve `*.localhost` sozinho para a própria máquina.
+Tudo roda dentro do Docker, pelos domínios `.localhost`. O certificado local é aceito com `ignoreHTTPSErrors` do Playwright (escolha registrada aqui, em vez de montar a CA no navegador). Dentro do Docker, o Chromium é apontado para o nginx com `--host-resolver-rules`, porque ele resolve `*.localhost` sozinho para a própria máquina.
 
 | Grupo | O que confere |
 | --- | --- |
@@ -174,7 +176,7 @@ apps/api          servidor (Express, Postgres, migrações em SQL puro)
 apps/site         site institucional (Astro)
 apps/docs         documentação (Astro Starlight)
 apps/wordpress    plugin de WordPress e WooCommerce (PHP)
-infra/            Caddyfile, Dockerfiles de dev e de produção, backup
+infra/            nginx (dev e borda de produção), Dockerfiles, backup
 exemplos/         lojas de teste, em loja.cluvino.localhost
 testes/           Playwright
 ```
@@ -255,7 +257,7 @@ docker compose --env-file /etc/cluvino/.env -f docker-compose.prod.yml up -d --b
 
 | Serviço | O que faz |
 | --- | --- |
-| `web` | Caddy com certificados de verdade, o app, o site e a docs estáticos, CSP aplicada e HSTS. Único que expõe portas (80 e 443) |
+| `web` | nginx com certificados do Let's Encrypt (módulo ACME oficial do nginx, sem certbot; estado no volume `acme`), o app, o site e a docs estáticos, CSP aplicada e HSTS. Único que expõe portas (80 e 443) |
 | `api` | um único arquivo gerado pelo esbuild, numa imagem Node sem npm |
 | `db` | Postgres 16 numa rede interna sem saída para a internet |
 | `backup` | `pg_dump` diário criptografado com age |
@@ -266,13 +268,14 @@ O `cluvino.js` de produção só é publicado pelo workflow [publicar-widget.yml
 
 ### 4. CDN contra DDoS na frente
 
-Uma VPS sozinha cai com qualquer ataque volumétrico. Ponha o Cloudflare (plano gratuito serve) na frente de `cluvino.com`, `cdn.cluvino.com` e `api.cluvino.com`, em modo proxy, com SSL "Full (strict)". Com `CDN=cloudflare` no `.env`, o Caddy só aceita conexões dos IPs do Cloudflare e lê o IP real do visitante do `CF-Connecting-IP`. A lista de IPs fica em `infra/prod/cdn-cloudflare.caddy`; confira em https://www.cloudflare.com/ips/ a cada poucos meses. A rota pública já sai com `Cache-Control: public, max-age=300`, então o CDN segura os picos de visita.
+Uma VPS sozinha cai com qualquer ataque volumétrico. Ponha o Cloudflare (plano gratuito serve) na frente de `cluvino.com`, `cdn.cluvino.com` e `api.cluvino.com`, em modo proxy, com SSL "Full (strict)". Com `CDN=cloudflare` no `.env`, o nginx só aceita conexões dos IPs do Cloudflare e lê o IP real do visitante do `CF-Connecting-IP`. A lista de IPs fica em `infra/nginx/comum/cdn-cloudflare.conf`; confira em https://www.cloudflare.com/ips/ a cada poucos meses. A rota pública já sai com `Cache-Control: public, max-age=300`, então o CDN segura os picos de visita.
 
 ### Conferir a produção localmente
 
 ```bash
-# com um .env de teste usando os domínios .localhost e CDN=nenhum, e portas trocadas por um override
-docker run --rm --network cluvino-prod_borda -e PROD=1 -e URL_SITE=... (os URL_*) \
+# com um .env de teste usando os domínios .localhost e CDN=nenhum, e portas trocadas por um override.
+# Com domínios .localhost, o nginx usa um certificado autoassinado em vez do Let's Encrypt.
+docker run --rm --label com.docker.compose.project=cluvino-prod --network cluvino-prod_borda -e PROD=1 -e URL_SITE=... (os URL_*) \
   -v "$PWD:/repo" -v cluvino_node_modules:/repo/node_modules:ro -w /repo -u pwuser \
   mcr.microsoft.com/playwright:v1.65.1-noble npx playwright test -c testes/playwright.config.ts --project prod
 ```
@@ -326,8 +329,8 @@ Veja [SECURITY.md](SECURITY.md) para relatar uma falha e [RELATORIO-SEGURANCA.md
 - **Detector (S5):** proteções contra SSRF e injeção de prompt; a IA nunca cria link nem script.
 - **Widget (S6):** sem `eval`, `innerHTML` e parecidos; CSS por `adoptedStyleSheets`; links só `https:`; versões fixas com SRI.
 - **Navegador (S7):** CSP sem `unsafe-inline`/`unsafe-eval` em `script-src` (hashes no site e na docs), `frame-ancestors 'none'`, HSTS, COOP no app.
-- **Contêineres (S8):** sem root, só leitura, sem capabilities, com limites; só o Caddy expõe portas; segredos por arquivos.
-- **Negação de serviço (S9):** CDN na frente, tempos máximos no Caddy e na API, limites por IP, 503 sob sobrecarga, pool do banco com teto.
+- **Contêineres (S8):** sem root, só leitura, sem capabilities, com limites; só o nginx expõe portas; segredos por arquivos.
+- **Negação de serviço (S9):** CDN na frente, tempos máximos e teto de conexões por IP no nginx e na API, limites por IP, 503 sob sobrecarga, pool do banco com teto.
 - **LGPD (S10):** dados mínimos, baixar dados e apagar conta, limpeza diária.
 
 - **Provas (S11):** lint com `eslint-plugin-security` e sem `eval`/`innerHTML`, CodeQL no CI, testes de XSS e de cabeçalhos de produção, e OWASP ZAP baseline (`docker compose --profile zap run --rm zap` em dev; `sh scripts/zap.sh` contra a produção local, que falha com cabeçalho faltando).
@@ -369,14 +372,14 @@ O repositório é público: um segredo commitado está vazado. **Troque primeiro
 | `IA_CHAVE`, SMTP | gere outra no provedor, revogue a antiga | — |
 | chave SSH do deploy | gere outra, troque em `authorized_keys` e no segredo do GitHub | — |
 
-### Atualizar Node, Postgres e Caddy quando sair correção
+### Atualizar Node, Postgres e nginx quando sair correção
 
 O Dependabot propõe as imagens novas (com espera de 7 dias). Para uma correção urgente:
 
 1. Pegue o digest novo: `docker pull node:24.x.y-trixie-slim && docker inspect --format '{{index .RepoDigests 0}}' node:24.x.y-trixie-slim`.
-2. Troque a versão e o digest em `infra/node/Dockerfile`, `infra/prod/Dockerfile.*`, no CI (`node-version`) e, se for o caso, em `engines`.
+2. Troque a versão e o digest em `infra/node/Dockerfile`, `infra/prod/Dockerfile.api`, `infra/nginx/Dockerfile` (estágio de build), no CI (`node-version`) e, se for o caso, em `engines`.
 3. Postgres: só a versão menor (16.x); troque em `infra/postgres/Dockerfile` e `infra/backup/Dockerfile`. Faça um backup antes.
-4. Caddy: troque a versão e o digest em `infra/caddy/Dockerfile` e `infra/prod/Dockerfile.web`. Se a versão oficial já trouxer o `golang.org/x/net` corrigido, tire o `--replace`.
+4. nginx: em `infra/nginx/Dockerfile`, troque `nginx=` e `nginx-module-acme=` juntos (a versão do módulo começa com a do nginx; veja com `apk list nginx nginx-module-acme` depois de adicionar o repositório da nginx.org) e, se for o caso, a versão e o digest do Alpine.
 5. CI verde (inclui o Trivy), depois `docker compose -f docker-compose.prod.yml up -d --build` na VPS.
 
 ### Num incidente

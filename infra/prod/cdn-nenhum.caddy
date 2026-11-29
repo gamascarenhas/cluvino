@@ -1,5 +1,0 @@
-# Sem CDN na frente: o Caddy aceita conexões diretas e usa o IP da conexão.
-(cdn_global) {
-}
-(so_cdn) {
-}
