@@ -47,13 +47,14 @@ const BOTAO_CHECKOUT = /finalizar (compra|pedido)|ir para o pagamento|fechar ped
 const CLASSE_ERRO = /^(error|erro|alert-danger|woocommerce-error|mensagem-erro|msg-erro|invalid-feedback|form-error)$/;
 const CLASSE_SEM_RESULTADO = /^(no-results?|sem-resultados?|nenhum-resultado|empty-search|search-empty|sem-produtos)$/;
 
-const PLATAFORMAS: [string, RegExp][] = [
-  ["Shopify", /cdn\.shopify\.com|Shopify\.theme/],
-  ["Nuvemshop", /nuvemshop|tiendanube|d26lpennugtm8s\.cloudfront\.net/i],
-  ["WooCommerce", /woocommerce|wc-block|wp-content\/plugins\/woocommerce/i],
-  ["VTEX", /vtex(commerce|assets)|vteximg/i],
-  ["Wix", /static\.wixstatic\.com|wix\.com/i],
-  ["WordPress", /wp-content|wp-includes/i],
+// trechos procurados no HTML (em minúsculas), só para dar nome à plataforma; não validam endereço nenhum
+const PLATAFORMAS: [string, string[]][] = [
+  ["Shopify", ["cdn.shopify.com", "shopify.theme"]],
+  ["Nuvemshop", ["nuvemshop", "tiendanube", "d26lpennugtm8s.cloudfront.net"]],
+  ["WooCommerce", ["woocommerce", "wc-block"]],
+  ["VTEX", ["vtexcommerce", "vtexassets", "vteximg"]],
+  ["Wix", ["static.wixstatic.com", "wix.com"]],
+  ["WordPress", ["wp-content", "wp-includes"]],
 ];
 
 export function analisar(html: string, url: string): Achados {
@@ -115,7 +116,8 @@ export function analisar(html: string, url: string): Achados {
     }
   }
 
-  const plataforma = PLATAFORMAS.find(([, r]) => r.test(html))?.[0] ?? null;
+  const minusculo = html.toLowerCase();
+  const plataforma = PLATAFORMAS.find(([, trechos]) => trechos.some((t) => minusculo.includes(t)))?.[0] ?? null;
   const dataLayer = /\bdataLayer\b|googletagmanager\.com\/gtm\.js|gtag\/js/.test(html);
   return { candidatos, plataforma, dataLayer, links, busca };
 }

@@ -17,8 +17,9 @@ const ler = (arquivo: string) => fs.readFileSync(new URL(arquivo, EXEMPLOS), "ut
 let porta = 0;
 const rotas: Record<string, (res: http.ServerResponse) => void> = {};
 const servidor = http.createServer((req, res) => {
-  const f = rotas[req.url ?? ""];
-  if (f) return f(res);
+  const k = req.url ?? "";
+  const f = Object.hasOwn(rotas, k) ? rotas[k] : undefined;
+  if (typeof f === "function") return f(res);
   res.writeHead(404).end();
 });
 const html = (corpo: string) => (res: http.ServerResponse) => res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" }).end(corpo);
