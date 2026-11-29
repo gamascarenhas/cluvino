@@ -7,3 +7,9 @@ playwright-report/
 dist/
 *.crt
 .astro/
+
+# cópias de assets/favicons (npm run favicons)
+apps/*/public/favicon*
+apps/*/public/apple-touch-icon.png
+apps/*/public/icon-*.png
+infra/favicons/

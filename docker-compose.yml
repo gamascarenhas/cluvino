@@ -182,6 +182,8 @@ services:
     volumes:
       - ./apps/widget/dist:/srv/cdn:ro
       - ./exemplos:/srv/exemplos:ro
+      # favicons da API e do CDN (npm run favicons)
+      - ./infra/favicons:/srv/favicons:ro
       # a CA local fica num volume nomeado, para não mudar a cada reinício
       - certificados:/certs
     depends_on:

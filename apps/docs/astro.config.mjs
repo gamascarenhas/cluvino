@@ -23,6 +23,15 @@ export default defineConfig({
       defaultLocale: "root",
       locales: { root: { label: "Português", lang: "pt-BR" } },
       customCss: ["@cluvino/ui/ui.css", "@cluvino/nucleo/cluvino.css", "./src/estilo.css"],
+      // favicons copiados de assets/favicons/docs (npm run favicons)
+      favicon: "/favicon.svg",
+      head: [
+        { tag: "link", attrs: { rel: "icon", href: "/favicon.ico", sizes: "48x48" } },
+        { tag: "link", attrs: { rel: "icon", href: "/favicon.svg", type: "image/svg+xml" } },
+        { tag: "link", attrs: { rel: "apple-touch-icon", href: "/apple-touch-icon.png" } },
+        { tag: "link", attrs: { rel: "manifest", href: "/site.webmanifest" } },
+        { tag: "meta", attrs: { name: "theme-color", content: "#1FBF8F" } },
+      ],
       social: [],
       sidebar: [
         { label: "Começando", items: ["index", "instalacao", "plataformas"] },

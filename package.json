@@ -10,6 +10,7 @@
     "node": ">=24.22.1"
   },
   "scripts": {
+    "favicons": "node scripts/favicons.mjs",
     "tipos": "npm run tipos --workspaces --if-present",
     "build:widget": "npm run lint && npm run build -w @cluvino/widget",
     "unitarios": "vitest run",

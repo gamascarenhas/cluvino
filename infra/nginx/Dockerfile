@@ -48,3 +48,5 @@ COPY infra/nginx/producao.conf.template /etc/nginx/cluvino/sites.conf.template
 COPY --from=construcao /repo/apps/app/dist /srv/app
 COPY --from=construcao /repo/apps/site/dist /srv/site
 COPY --from=construcao /repo/apps/docs/dist /srv/docs
+# favicons da API e do CDN (o build do app, do site e da docs roda o npm run favicons)
+COPY --from=construcao /repo/infra/favicons /srv/favicons

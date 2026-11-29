@@ -3,8 +3,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "astro dev",
-    "build": "astro build && node ../../scripts/hashes-csp.mjs dist",
+    "dev": "npm --prefix ../.. run favicons && astro dev",
+    "build": "npm --prefix ../.. run favicons && astro build && node ../../scripts/hashes-csp.mjs dist",
     "tipos": "tsc --noEmit -p ."
   },
   "dependencies": {

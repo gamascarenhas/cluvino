@@ -39,6 +39,10 @@ server {
 		set $destino api:3000;
 		proxy_pass http://$destino;
 	}
+	location ~ ^/(favicon\.ico|favicon\.svg|apple-touch-icon\.png)$ {
+		root /srv/favicons/api;
+		include /etc/nginx/cluvino/favicon.conf;
+	}
 	location / {
 		default_type "application/json; charset=utf-8";
 		return 404 '{"erro":"Não encontrado."}';
@@ -62,6 +66,10 @@ server {
 	charset utf-8;
 	charset_types text/javascript application/json text/plain;
 
+	location ~ ^/(favicon\.ico|favicon\.svg|apple-touch-icon\.png)$ {
+		root /srv/favicons/cdn;
+		include /etc/nginx/cluvino/favicon.conf;
+	}
 	# uma versão fixa nunca muda: cache longo
 	location ~ ^/v[0-9]+\.[0-9]+\.[0-9]+/ {
 		include /etc/nginx/cluvino/cdn-cabecalhos.conf;

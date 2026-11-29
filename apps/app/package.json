@@ -3,8 +3,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "vite",
-    "build": "vite build",
+    "dev": "npm --prefix ../.. run favicons && vite",
+    "build": "npm --prefix ../.. run favicons && vite build",
     "tipos": "tsc --noEmit -p ."
   },
   "dependencies": {
