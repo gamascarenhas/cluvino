@@ -2,7 +2,7 @@
 
 Revisão final do Cluvino (S11), feita em 29/11/2026 sobre o código inteiro, com análise estática, varredura dinâmica e testes contra o build de produção.
 
-**Resultado:** dois achados médios, um baixo e dois do CodeQL, corrigidos. Dois alertas altos do CodeQL (`js/missing-rate-limiting`) seguem abertos: são falso positivo e esperam decisão (ver "Em aberto"). Os riscos aceitos estão no fim, com o motivo.
+**Resultado:** nenhum achado alto ou crítico aberto. Dois achados médios, um baixo e dois do CodeQL foram corrigidos. A regra `js/missing-rate-limiting` do CodeQL foi excluída por ser falso positivo (ver abaixo). Os riscos aceitos estão no fim, com o motivo.
 
 ## O que foi checado
 
@@ -18,7 +18,7 @@ Revisão final do Cluvino (S11), feita em 29/11/2026 sobre o código inteiro, co
 | Widget (S6) | lint proíbe `eval`, `new Function`, `innerHTML`, `outerHTML`, `insertAdjacentHTML`, `document.write`, `setTimeout` com texto e `dangerouslySetInnerHTML`; o build do widget roda o lint antes | ok |
 | XSS (S7) | teste `e2e/xss.spec.ts`: configuração e nome com `<script>`, `onerror=`, `javascript:` e CSS malicioso no widget e no app | nada executa |
 | Cabeçalhos (S7) | `prod/csp.spec.ts` contra o `docker-compose.prod.yml`: CSP aplicada (não Report-Only), hashes no site e na docs, HSTS, nosniff, Referrer-Policy, Permissions-Policy, COOP e `report-to` no app, sem `Server` | ok, depois do achado 1 |
-| Análise estática | `eslint-plugin-security` (API, widget, pacotes, scripts) e CodeQL `security-extended` no CI, que falha com alerta de severidade 7 ou mais | lint limpo; CodeQL: 4 alertas, 2 corrigidos (itens 4 e 5), 2 em aberto (falso positivo, ver abaixo) |
+| Análise estática | `eslint-plugin-security` (API, widget, pacotes, scripts) e CodeQL `security-extended` no CI, que falha com alerta de severidade 7 ou mais | lint limpo; CodeQL: 4 alertas, 2 corrigidos (itens 4 e 5), 2 falso positivo com a regra excluída (ver abaixo) |
 | Varredura dinâmica | OWASP ZAP 2.17.0 baseline contra site, app, docs e API da produção local (`scripts/zap.sh`) | 0 FAIL, 0 WARN fora dos riscos aceitos |
 | Contêineres e imagens (S8) | `scripts/conferir-compose.mjs` (dev, testes, zap e produção); Trivy nas 6 imagens | ok |
 | Segredos | gitleaks no histórico inteiro, no CI e no pre-commit | nada encontrado |
@@ -32,9 +32,9 @@ Revisão final do Cluvino (S11), feita em 29/11/2026 sobre o código inteiro, co
 4. **Regex sem âncora na detecção da plataforma (CodeQL `js/regex/missing-regexp-anchor`).** Só dava nome à plataforma da loja e não validava endereço, mas agora é feita com trechos fixos do HTML.
 5. **Chamada dinâmica no servidor de teste (CodeQL `js/unvalidated-dynamic-method-call`).** `detector.test.ts` só chama rota própria (`Object.hasOwn`).
 
-### Em aberto: `js/missing-rate-limiting` (CodeQL)
+### Regra excluída: `js/missing-rate-limiting` (CodeQL)
 
-Há 2 alertas: `POST /api/sites/:id/detectar` (`rotas/deteccao.ts`) e `POST /api/2fa/iniciar` (`rotas/conta.ts`). A regra só reconhece pacotes como `express-rate-limit`. As duas rotas já passam pelo limite por IP da classe `Taxa`, aplicado a todo o `/api` em `app.ts`. A detecção também tem 20 por dia e uma por vez por usuário. Falta decidir entre excluir a regra na configuração do CodeQL, com esse motivo, ou trocar a `Taxa` pelo `express-rate-limit`. Até lá, o job do CodeQL falha.
+Havia 2 alertas: `POST /api/sites/:id/detectar` (`rotas/deteccao.ts`) e `POST /api/2fa/iniciar` (`rotas/conta.ts`). A regra só reconhece pacotes como `express-rate-limit`. As duas rotas já passam pelo limite por IP da classe `Taxa`, aplicado a todo o `/api` em `app.ts`. A detecção também tem 20 por dia e uma por vez por usuário. Com a decisão do dono do projeto, a regra foi excluída no `codeql.yml`, e o motivo ficou escrito lá. Quem criar uma rota nova em `/api` continua coberto pela `Taxa`; rota fora do `/api` precisa de limite próprio.
 
 ## Riscos aceitos
 

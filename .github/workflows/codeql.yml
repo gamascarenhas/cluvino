@@ -33,6 +33,12 @@ jobs:
               - _original
               - "**/dist"
               - testes/visual/base
+            # POR QUE: a regra só reconhece pacotes como express-rate-limit. Toda rota de /api passa pelo limite
+            # por IP da classe Taxa (apps/api/src/app.ts), e as caras têm limite próprio: detecção 20 por dia e
+            # uma por vez, tentativas de senha e de 2FA. Decisão do dono do projeto (RELATORIO-SEGURANCA.md).
+            query-filters:
+              - exclude:
+                  id: js/missing-rate-limiting
       - uses: github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
         id: analise
         with:
