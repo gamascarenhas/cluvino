@@ -9,6 +9,17 @@ server {
 	}
 }
 
+# 404 da API e do CDN: a página (infra/paginas, npm run paginas-erro) para quem abre no navegador; para o resto
+# (o widget, scripts, curl), a resposta curta de antes.
+map $http_accept $erro404_api {
+	default /_erro/404.json;
+	~text/html /_erro/404.html;
+}
+map $http_accept $erro404_cdn {
+	default @erro404_texto;
+	~text/html /_erro/404.html;
+}
+
 # Domínio desconhecido no 443: recusa o TLS, sem mostrar certificado nenhum.
 server {
 	listen 443 ssl default_server;
@@ -43,9 +54,24 @@ server {
 		root /srv/favicons/api;
 		include /etc/nginx/cluvino/favicon.conf;
 	}
+	# página 404 e os arquivos dela (CSS e fontes), só deste domínio
+	location ^~ /_erro/ {
+		root /srv/paginas/api;
+		include /etc/nginx/cluvino/seguranca.conf;
+		add_header Content-Security-Policy "default-src 'none'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'" always;
+		add_header Cache-Control "no-cache" always;
+		types {
+			text/html html;
+			text/css css;
+			font/woff2 woff2;
+			application/json json;
+		}
+		charset utf-8;
+		charset_types text/css application/json;
+	}
+	error_page 404 $erro404_api;
 	location / {
-		default_type "application/json; charset=utf-8";
-		return 404 '{"erro":"Não encontrado."}';
+		return 404;
 	}
 }
 
@@ -79,6 +105,30 @@ server {
 	location ^~ /v1/ {
 		include /etc/nginx/cluvino/cdn-cabecalhos.conf;
 		add_header Cache-Control "public, max-age=300" always;
+	}
+	# página 404 e os arquivos dela (CSS e fontes), só deste domínio
+	location ^~ /_erro/ {
+		root /srv/paginas/cdn;
+		include /etc/nginx/cluvino/seguranca.conf;
+		add_header Content-Security-Policy "default-src 'none'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'" always;
+		add_header Cache-Control "no-cache" always;
+		types {
+			text/html html;
+			text/css css;
+			font/woff2 woff2;
+			application/json json;
+		}
+		charset utf-8;
+		charset_types text/css application/json;
+	}
+	error_page 404 $erro404_cdn;
+	location @erro404_texto {
+		include /etc/nginx/cluvino/cdn-cabecalhos.conf;
+		# texto, mesmo quando o endereço termina em .js
+		types { }
+		default_type text/plain;
+		return 404 "Não encontrado.
+";
 	}
 	location / {
 		include /etc/nginx/cluvino/cdn-cabecalhos.conf;

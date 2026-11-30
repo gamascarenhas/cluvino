@@ -23,6 +23,8 @@ export default defineConfig({
   projects: [
     { name: "computador", ...visual, use: { ...visual.use, viewport: { width: 1280, height: 800 } } },
     { name: "celular", ...visual, use: { ...visual.use, viewport: { width: 390, height: 844 } } },
+    // capturas de cada tela para revisão visual (não confere nada)
+    { name: "capturas", testDir: "capturas", use: { ignoreHTTPSErrors: true, launchOptions: { args: ["--host-resolver-rules=MAP *.localhost proxy, MAP localhost proxy, MAP cluvino.localhost proxy"] } } },
     // API: contas, sessões, sites e rota pública, contra o ambiente do Docker
     { name: "api", testDir: "api" },
     // produção: só com PROD=1, contra o docker-compose.prod.yml

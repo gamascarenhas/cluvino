@@ -1,6 +1,7 @@
 /* Um site: Aparência (o configurador do zip, com nome, domínio e Salvar) e Instalar. */
 import { useEffect, useMemo, useRef, useState, type ReactElement } from "react";
 import { normalizar, type ConfigSite } from "@cluvino/config";
+import { BlocoCodigo } from "@cluvino/ui";
 import { Configurador } from "../../configurador/Configurador";
 import { api, dataHora, ErroApi, type Site as TipoSite } from "../api";
 import { Aviso, Cartao, useEnvio } from "../pecas";
@@ -108,24 +109,17 @@ const PLATAFORMAS: [string, string][] = [
 
 function Instalar({ site, abas }: { site: TipoSite; abas: ReactElement }) {
   const codigo = `<script>window.cluvino=window.cluvino||function(){(cluvino.q=cluvino.q||[]).push(arguments)};</script>\n<script src="${__CDN__}/v1/cluvino.js" data-site="${site.id}" async></script>`;
-  const [copiado, setCopiado] = useState(false);
   const [plataforma, setPlataforma] = useState(PLATAFORMAS[0][0]);
   const [estado, setEstado] = useState<{ instalado: boolean; vistoEm: string | null } | null>(null);
   const { enviando, erro, enviar } = useEnvio();
   const verificar = enviar(async () => setEstado(await api("GET", `/sites/${site.id}/instalacao`)));
-  const copiar = async () => {
-    try { await navigator.clipboard.writeText(codigo); setCopiado(true); setTimeout(() => setCopiado(false), 1600); } catch { /* sem permissão */ }
-  };
 
   return (
     <main className="pagina">
       {abas}
       <h1>Instalar em {site.nome}</h1>
       <Cartao titulo="Código do seu site">
-        <pre className="codigo">{codigo}</pre>
-        <div className="cv-fileira">
-          <button className="cv-botao" onClick={() => void copiar()}>{copiado ? "Copiado" : "Copiar código"}</button>
-        </div>
+        <BlocoCodigo codigo={codigo} />
         <p className="dica-linha">Cole antes de &lt;/body&gt;, em todas as páginas.</p>
       </Cartao>
 
@@ -163,7 +157,6 @@ function Instalar({ site, abas }: { site: TipoSite; abas: ReactElement }) {
 function VersaoFixa({ id }: { id: string }) {
   const [info, setInfo] = useState<{ versao: string; arquivo: string; integrity: string } | null>(null);
   const [aberto, setAberto] = useState(false);
-  const [copiado, setCopiado] = useState(false);
   useEffect(() => {
     if (!aberto || info) return;
     fetch(`${__CDN__}/v1/versao.json`, { credentials: "omit" }).then((r) => (r.ok ? r.json() : null)).then(setInfo).catch(() => undefined);
@@ -178,10 +171,7 @@ function VersaoFixa({ id }: { id: string }) {
         <div className="cv-fileira"><button className="cv-botao cv-secundario" onClick={() => setAberto(true)}>Mostrar o código com versão fixa</button></div>
       ) : info ? (
         <>
-          <pre className="codigo">{codigo}</pre>
-          <div className="cv-fileira">
-            <button className="cv-botao" onClick={() => void navigator.clipboard.writeText(codigo).then(() => { setCopiado(true); setTimeout(() => setCopiado(false), 1600); }, () => undefined)}>{copiado ? "Copiado" : "Copiar"}</button>
-          </div>
+          <BlocoCodigo codigo={codigo} />
           <p className="dica-linha">Versão {info.versao}.</p>
         </>
       ) : <p className="dica-linha">Buscando a versão atual…</p>}

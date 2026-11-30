@@ -1,6 +1,6 @@
 /* O app do cliente: carrega a sessão, escolhe a página pelo caminho e desenha a barra do topo. */
 import { useEffect, useState } from "react";
-import { Cluvino } from "@cluvino/nucleo";
+import { Erro404, Logo } from "@cluvino/ui";
 import { api, ErroApi, type Eu } from "./api";
 import { Aviso } from "./pecas";
 import { Conta } from "./paginas/Conta";
@@ -54,10 +54,7 @@ export function App() {
   return (
     <>
       <header className="barra">
-        <Link href="/" className="marca" aria-label="Cluvino, meus sites">
-          <Cluvino forma="balao" cor="coral" tamanho={28} />
-          <span>Cluvino</span>
-        </Link>
+        <Logo aplicacao="app" link={Link} />
         <nav className="cv-fileira" aria-label="Menu">
           <Link href="/" className="cv-chip" aria-current={caminho === "/" || site ? "page" : undefined}>Meus sites</Link>
           <Link href="/conta" className="cv-chip" aria-current={caminho === "/conta" ? "page" : undefined}>Conta</Link>
@@ -70,7 +67,7 @@ export function App() {
       {caminho === "/" ? <Sites />
         : caminho === "/conta" ? <Conta eu={eu} recarregar={carregar} />
         : site ? <Site key={site[1]} id={site[1]} aba={site[2] === "/instalar" ? "instalar" : site[2] === "/deteccao" ? "deteccao" : "aparencia"} />
-        : <main className="pagina"><h1>Página não encontrada</h1><Link href="/">Voltar para meus sites</Link></main>}
+        : <main className="pagina"><Erro404 aplicacao="app" voltar={{ href: "/", rotulo: "Voltar para meus sites" }} link={Link} /></main>}
     </>
   );
 }

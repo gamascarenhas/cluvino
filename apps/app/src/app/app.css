@@ -1,9 +1,9 @@
 /* Layout do app, por cima das variáveis e classes cv- do packages/ui. Primeiro o celular. */
 .barra { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 16px;
-  background: var(--cv-superficie); border-bottom: 1px solid var(--cv-linha); min-width: 0; }
+  background: var(--painel); min-width: 0; }
 .barra .cv-fileira { min-width: 0; }
 .marca { display: flex; align-items: center; gap: 8px; color: var(--cv-tinta); text-decoration: none; font-weight: 700; flex: none; }
-.faixa { margin: 0; padding: 8px 16px; background: #fff4d6; font-size: 14px; white-space: nowrap; overflow-x: auto; }
+.faixa { margin: 0; padding: 8px 16px; background: color-mix(in srgb, var(--aviso) 15%, var(--fundo)); font-size: 14px; white-space: nowrap; overflow-x: auto; }
 
 .pagina { max-width: 960px; margin: 0 auto; padding: 20px 16px 80px; display: grid; gap: 16px; min-width: 0; }
 .pagina h1 { margin: 0; font-size: 24px; }
@@ -18,7 +18,7 @@
   padding: 10px 12px; background: var(--cv-superficie); width: 100%; min-width: 0; transition: border-color .3s var(--cv-expo-out); }
 .campo-form input:focus { border-color: var(--cv-tinta); outline: none; }
 .campo-form small { font-size: 13px; }
-.botao-link { border: 0; background: none; padding: 0; font: inherit; color: var(--cv-tinta); text-decoration: underline; cursor: pointer; justify-self: start; }
+.botao-link { border: 0; background: none; padding: 0; font: inherit; color: var(--ctx-link); text-decoration: underline; cursor: pointer; justify-self: start; }
 .cv-botao:disabled, .cv-chip:disabled { opacity: .5; cursor: default; }
 .perigo, .cv-botao.perigo { background: #c0392b; color: #fff; border-color: #c0392b; }
 
@@ -49,21 +49,16 @@
 .nao-salvo { font-size: 13px; color: #8a5a00; }
 .salvo { font-size: 13px; color: var(--cv-texto-suave); }
 .abas-site { margin-bottom: 4px; }
-.codigo { background: var(--cv-tinta); color: #e8ecf5; padding: 14px; border-radius: 12px; overflow-x: auto; font-size: 12.5px; margin: 0; white-space: pre; }
 
 /* Conta */
 .lista-simples { list-style: none; margin: 0; padding: 0; display: grid; }
-.lista-simples li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 0; border-top: 1px solid var(--cv-linha); min-width: 0; }
-.lista-simples li:first-child { border-top: 0; }
+.lista-simples li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 0; min-width: 0; }
 .lista-simples span { display: grid; min-width: 0; }
 .lista-simples small { color: var(--cv-texto-suave); font-size: 13px; }
 .codigos { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
 .chave-totp { font-size: 15px; word-break: break-all; }
 
-.cv-pagina a { color: var(--cv-tinta); text-underline-offset: 2px; }
 .cv-pagina a.cv-chip, .cv-pagina a.cv-botao { text-decoration: none; }
-.cv-pagina a.cv-botao { color: #fff; }
-.cv-pagina a.cv-botao.cv-secundario { color: var(--cv-tinta); }
 
 .sugestoes li { align-items: flex-start; }
 .sugestoes li > span:first-child { flex: 1; }

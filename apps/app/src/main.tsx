@@ -9,5 +9,5 @@ import { ESTILO } from "./configurador/estilo";
 const estilo = document.createElement("style");
 estilo.textContent = cssCluvino + ESTILO;
 document.head.appendChild(estilo);
-document.body.classList.add("cv-pagina");
+document.body.classList.add("cv-pagina", "cv-cor-azul");
 createRoot(document.getElementById("app")!).render(<App />);

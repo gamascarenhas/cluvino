@@ -11,6 +11,7 @@
   },
   "scripts": {
     "favicons": "node scripts/favicons.mjs",
+    "paginas-erro": "tsx --tsconfig tsconfig.base.json scripts/paginas-erro.tsx",
     "tipos": "npm run tipos --workspaces --if-present",
     "build:widget": "npm run lint && npm run build -w @cluvino/widget",
     "unitarios": "vitest run",

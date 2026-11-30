@@ -89,7 +89,8 @@ services:
     <<: *node
     # sobe com um build de produção (a busca e os testes usam o dist) e depois fica no modo de desenvolvimento;
     # depois de mudar a docs, "docker compose restart docs" refaz o build
-    command: ["sh", "-c", "rm -f apps/docs/.astro/dev.json && npm run build -w @cluvino/docs && exec npm run dev -w @cluvino/docs"]
+    # o cache de conteúdo guarda o HTML do markdown e não percebe mudança no tema do código: sai também
+    command: ["sh", "-c", "rm -rf apps/docs/.astro/dev.json apps/docs/.astro/data-store.json apps/docs/node_modules/.astro && npm run build -w @cluvino/docs && exec npm run dev -w @cluvino/docs"]
     environment:
       <<: *urls
       ASTRO_TELEMETRY_DISABLED: "1"
@@ -184,6 +185,8 @@ services:
       - ./testes/loja:/srv/loja:ro
       # favicons da API e do CDN (npm run favicons)
       - ./infra/favicons:/srv/favicons:ro
+      # página 404 da API e do CDN (npm run paginas-erro)
+      - ./infra/paginas:/srv/paginas:ro
       # a CA local fica num volume nomeado, para não mudar a cada reinício
       - certificados:/certs
     depends_on:

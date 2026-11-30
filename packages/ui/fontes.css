@@ -1,0 +1,10 @@
+/* As três fontes do Cluvino, servidas do próprio domínio.
+   POR QUE não o Google Fonts: a CSP de todas as aplicações tem font-src 'self' e style-src 'self',
+   e o navegador do visitante não fala com terceiros. Só o subconjunto latin, que cobre o português. */
+@import "@fontsource/sora/latin-600.css";
+@import "@fontsource/sora/latin-700.css";
+@import "@fontsource/inter/latin-400.css";
+@import "@fontsource/inter/latin-500.css";
+@import "@fontsource/inter/latin-600.css";
+@import "@fontsource/jetbrains-mono/latin-400.css";
+@import "@fontsource/jetbrains-mono/latin-500.css";

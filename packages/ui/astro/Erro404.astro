@@ -1,0 +1,18 @@
+---
+/* Versão sem React do Erro404: "404" com o personagem da aplicação andando em volta. */
+import { APLICACOES, type Aplicacao } from "../logo/desenho";
+import { TEXTO_404 } from "../componentes/Erro404/Erro404";
+import Personagem from "./Personagem.astro";
+interface Props { aplicacao: Aplicacao; voltar: { href: string; rotulo: string }; texto?: string }
+const { aplicacao, voltar, texto = TEXTO_404 } = Astro.props;
+const { forma, cor } = APLICACOES[aplicacao];
+---
+<section class={`cv-erro404 cv-cor-${cor}`}>
+  <div class="cv-erro404-palco" aria-hidden="true">
+    <span class="cv-erro404-numero">404</span>
+    <span class="cv-erro404-andarilho"><Personagem forma={forma} tamanho={56} /></span>
+  </div>
+  <h1 class="cv-erro404-titulo">Página não encontrada</h1>
+  <p class="cv-erro404-texto">{texto}</p>
+  <a class="cv-botao" href={voltar.href}>{voltar.rotulo}</a>
+</section>

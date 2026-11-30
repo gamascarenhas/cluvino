@@ -1,0 +1,35 @@
+/* Bloco de código: fundo e texto iguais nos dois temas, realce nas cores dos personagens (clareadas
+   o mínimo para passar 4.5:1 sobre o fundo) e botão de copiar no canto. */
+.cv-codigo { position: relative; min-width: 0; }
+.cv-codigo pre {
+  margin: 0; padding: var(--espaco-4) 60px var(--espaco-4) var(--espaco-5);
+  background: var(--codigo-fundo); color: var(--codigo-texto); border-radius: var(--raio-md);
+  font: 400 14px/22px var(--font-mono); white-space: pre; overflow-x: auto; tab-size: 2;
+}
+.cv-codigo code { font: inherit; background: none; padding: 0; border-radius: 0; color: inherit; }
+.cv-cod-comentario { color: var(--codigo-comentario); font-style: italic; }
+.cv-cod-string { color: var(--codigo-verde); }
+.cv-cod-chave, .cv-cod-atributo { color: var(--codigo-azul); }
+.cv-cod-tag, .cv-cod-palavra { color: var(--codigo-rosa); }
+.cv-cod-sinal { color: var(--codigo-roxo); }
+.cv-cod-numero { color: var(--codigo-amarelo); }
+.cv-cod-funcao { color: var(--codigo-coral); }
+
+.cv-codigo-copiar {
+  position: absolute; top: 8px; right: 8px; width: 36px; height: 36px; display: grid; place-items: center; padding: 0;
+  border: 1px solid color-mix(in srgb, var(--codigo-texto) 20%, transparent); border-radius: var(--raio-sm);
+  background: var(--codigo-fundo); color: var(--codigo-texto); cursor: pointer;
+  transition: background-color .3s var(--ease-expo-out), transform .3s var(--ease-expo-out);
+}
+/* área de toque de 44px */
+.cv-codigo-copiar::after { content: ""; position: absolute; inset: -4px; }
+.cv-codigo-copiar:hover { background: color-mix(in srgb, var(--codigo-texto) 12%, var(--codigo-fundo)); }
+.cv-codigo-copiar:active { transform: scale(.94); }
+.cv-codigo-copiar:focus-visible { outline: 2px solid var(--codigo-texto); outline-offset: 2px; }
+.cv-codigo-copiar svg { grid-area: 1 / 1; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round;
+  transition: opacity .3s var(--ease-expo-out), transform .4s var(--ease-expo-out); }
+.cv-icone-copiado { opacity: 0; transform: scale(.6); color: var(--codigo-verde); }
+.cv-codigo-copiar[data-copiado] .cv-icone-copiar { opacity: 0; transform: scale(.6); }
+.cv-codigo-copiar[data-copiado] .cv-icone-copiado { opacity: 1; transform: none; }
+
+.cv-so-leitor { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }

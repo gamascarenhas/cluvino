@@ -1,0 +1,12 @@
+/* Design system na docs numa camada abaixo da do Starlight: o Starlight mantém o próprio espaçamento e os
+   próprios componentes (títulos, âncoras, menu), e o ui.css preenche o resto. As cores entram pelo estilo.css. */
+@layer cv, starlight;
+@import "@cluvino/ui/ui.css" layer(cv);
+/* Componentes do design system que o Starlight também desenha: fora da camada, para valer o nosso. */
+@import "@cluvino/ui/componentes/Atalho/atalho.css";
+/* O logo também: o reset do Starlight zera a margem do svg, que põe o corpo do personagem na linha do texto. */
+@import "@cluvino/ui/logo/logo.css";
+/* E a página 404, que o Starlight desenha com os próprios títulos e parágrafos. */
+@import "@cluvino/ui/componentes/Erro404/erro404.css";
+/* e o rodapé, que fica dentro do conteúdo do Starlight */
+@import "@cluvino/ui/componentes/Rodape/rodape.css";

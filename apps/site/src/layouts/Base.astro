@@ -4,6 +4,8 @@
 import "@cluvino/ui/ui.css";
 import "@cluvino/nucleo/cluvino.css";
 import "../estilo.css";
+import Logo from "@cluvino/ui/astro/Logo.astro";
+import Rodape from "@cluvino/ui/astro/Rodape.astro";
 
 interface Props { titulo: string; descricao: string; caminho?: string }
 const { titulo, descricao } = Astro.props;
@@ -33,28 +35,22 @@ const fila = "window.cluvino=window.cluvino||function(){(cluvino.q=cluvino.q||[]
   <link rel="manifest" href="/site.webmanifest">
   <meta name="theme-color" content="#FF6B47">
 </head>
-<body class="cv-pagina">
+<body class="cv-pagina cv-cor-coral">
   <header class="topo">
-    <a href="/" class="marca">Cluvino</a>
-    <nav class="cv-fileira" aria-label="Menu">
-      <a href="/precos/" class="cv-chip">Preços</a>
-      <a href={__DOCS__} class="cv-chip">Documentação</a>
-      <a href={`${__APP__}/entrar`} class="cv-chip">Entrar</a>
-      <a href={`${__APP__}/criar-conta`} class="cv-botao">Criar meu Cluvino</a>
+    <Logo aplicacao="site" tamanho={32} />
+    <nav class="topo-links" aria-label="Menu">
+      <a href="/#como">Como funciona</a>
+      <a href="/#formas">Formas</a>
+      <a href="/precos/">Preços</a>
+      <a href={__DOCS__}>Documentação</a>
     </nav>
+    <div class="topo-acoes cv-fileira">
+      <a href={`${__APP__}/entrar`} class="topo-entrar">Entrar</a>
+      <a href={`${__APP__}/criar-conta`} class="cv-botao topo-cta">Criar meu Cluvino</a>
+    </div>
   </header>
   <slot />
-  <footer class="rodape">
-    <nav class="cv-fileira" aria-label="Rodapé">
-      <a href={__APP__}>App</a>
-      <a href={__DOCS__}>Documentação</a>
-      <a href="/precos/">Preços</a>
-      <a href="/termos/">Termos</a>
-      <a href="/privacidade/">Privacidade</a>
-      <a href="/.well-known/security.txt">Segurança</a>
-    </nav>
-    <p>Cluvino. Um mascote que reage ao que acontece no seu site.</p>
-  </footer>
+  <Rodape aplicacao="site" urls={{ site: new URL(Astro.site!).origin, app: __APP__, docs: __DOCS__ }} />
   <!-- o código de instalação de verdade: o próprio site usa o widget como qualquer cliente -->
   <script is:inline set:html={fila}></script>
   <script is:inline async src={`${__CDN__}/v1/cluvino.js`} data-site={__SITE_ID__}></script>

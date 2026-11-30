@@ -1,0 +1,65 @@
+/* Gerado por tokens/gerar.mjs a partir de tokens/tokens.json. Não edite à mão. */
+/* cv-cor-* num elemento pai recolore tudo o que está dentro. A troca anima com ease-expo-in-out. */
+.cv-cor-coral { --ctx: var(--coral); --ctx-escuro: var(--coral-escuro); --ctx-profundo: var(--coral-profundo); --ctx-link: var(--coral-escuro); }
+[data-theme="dark"] .cv-cor-coral {
+  --ctx-link: var(--coral);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .cv-cor-coral {
+    --ctx-link: var(--coral);
+  }
+}
+.cv-cor-azul { --ctx: var(--azul); --ctx-escuro: var(--azul-escuro); --ctx-profundo: var(--azul-profundo); --ctx-link: var(--azul-escuro); }
+[data-theme="dark"] .cv-cor-azul {
+  --ctx-link: var(--azul);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .cv-cor-azul {
+    --ctx-link: var(--azul);
+  }
+}
+.cv-cor-verde { --ctx: var(--verde); --ctx-escuro: var(--verde-escuro); --ctx-profundo: var(--verde-profundo); --ctx-link: var(--verde-escuro); }
+[data-theme="dark"] .cv-cor-verde {
+  --ctx-link: var(--verde);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .cv-cor-verde {
+    --ctx-link: var(--verde);
+  }
+}
+.cv-cor-roxo { --ctx: var(--roxo); --ctx-escuro: var(--roxo-escuro); --ctx-profundo: var(--roxo-profundo); --ctx-link: var(--roxo-escuro); }
+[data-theme="dark"] .cv-cor-roxo {
+  --ctx-link: var(--roxo);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .cv-cor-roxo {
+    --ctx-link: var(--roxo);
+  }
+}
+.cv-cor-amarelo { --ctx: var(--amarelo); --ctx-escuro: var(--amarelo-escuro); --ctx-profundo: var(--amarelo-profundo); --ctx-link: var(--amarelo-escuro); }
+[data-theme="dark"] .cv-cor-amarelo {
+  --ctx-link: var(--amarelo);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .cv-cor-amarelo {
+    --ctx-link: var(--amarelo);
+  }
+}
+.cv-cor-rosa { --ctx: var(--rosa); --ctx-escuro: var(--rosa-escuro); --ctx-profundo: var(--rosa-profundo); --ctx-link: var(--rosa-escuro); }
+[data-theme="dark"] .cv-cor-rosa {
+  --ctx-link: var(--rosa);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .cv-cor-rosa {
+    --ctx-link: var(--rosa);
+  }
+}
+.cv-cor-preto { --ctx: var(--preto); --ctx-escuro: var(--preto); --ctx-profundo: var(--branco); --ctx-link: var(--preto); }
+[data-theme="dark"] .cv-cor-preto {
+  --ctx: var(--branco); --ctx-escuro: var(--branco); --ctx-profundo: var(--preto); --ctx-link: var(--branco);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .cv-cor-preto {
+    --ctx: var(--branco); --ctx-escuro: var(--branco); --ctx-profundo: var(--preto); --ctx-link: var(--branco);
+  }
+}

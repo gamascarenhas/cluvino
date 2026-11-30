@@ -1,0 +1,6 @@
+---
+/* Título da página do Starlight, menos na 404: lá o Erro404 já traz o título, abaixo do "404" animado. */
+import Padrao from "@astrojs/starlight/components/PageTitle.astro";
+const { entry } = Astro.locals.starlightRoute;
+---
+{entry.id !== "404" && <Padrao />}

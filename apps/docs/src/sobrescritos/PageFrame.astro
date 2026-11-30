@@ -1,0 +1,19 @@
+---
+/* O Starlight não deixa pôr classe no <body>: este invólucro (display: contents) dá à docs a cor verde da nuvem.
+   O rodapé fica fora do quadro do Starlight, na largura toda, como no site. */
+import Padrao from "@astrojs/starlight/components/PageFrame.astro";
+import Rodape from "@cluvino/ui/astro/Rodape.astro";
+const url = (nome: "URL_SITE" | "URL_APP" | "URL_DOCS") => {
+  const v = process.env[nome];
+  if (!v) throw new Error(`[docs] falta a variável ${nome}`);
+  return v.replace(/\/$/, "");
+};
+---
+<div class="cv-cor-verde cv-docs">
+  <Padrao {...Astro.props}>
+    <slot name="header" slot="header" />
+    <slot name="sidebar" slot="sidebar" />
+    <slot />
+  </Padrao>
+  <Rodape aplicacao="docs" urls={{ site: url("URL_SITE"), app: url("URL_APP"), docs: url("URL_DOCS") }} />
+</div>

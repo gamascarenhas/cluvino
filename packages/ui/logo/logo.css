@@ -1,0 +1,19 @@
+/* Logo e personagem estático */
+.cv-personagem { display: block; flex: none; overflow: visible; }
+.cv-personagem-corpo { fill: var(--ctx); transition: fill .4s var(--ease-expo-in-out); }
+.cv-personagem-olhos { fill: var(--branco); }
+
+.cv-logo {
+  --cv-logo: 36px;
+  display: inline-flex; align-items: baseline; gap: calc(var(--cv-logo) * .22);
+  color: var(--texto); text-decoration: none; white-space: nowrap; flex: none;
+  border-radius: var(--raio-sm);
+}
+/* a altura das letras altas fica perto de 70% da altura do personagem */
+.cv-logo-nome { font: 600 calc(var(--cv-logo) * .72) / 1 var(--font-sora); letter-spacing: -.03em; color: var(--texto); }
+.cv-logo-produto { font-weight: 400; color: var(--texto-secundario); }
+.cv-logo:hover .cv-personagem { transform: rotate(-4deg); }
+/* POR QUE: o corpo termina em y=320 do viewBox (40 a 360); os 12,5% de baixo são só a cauda. O align-items: baseline
+   põe a base do svg na linha de base do texto, e o top desce o desenho 12,5%: o corpo pousa na mesma linha das
+   letras e só a perninha fica para baixo. top, e não margem: no flex, a linha de base do svg é a borda, não a margem. */
+.cv-logo .cv-personagem { transition: transform .5s var(--ease-expo-out); position: relative; top: calc(var(--cv-logo) * .125); }

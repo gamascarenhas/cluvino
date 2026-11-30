@@ -1,0 +1,35 @@
+---
+/* Versão sem React do BlocoCodigo: realce no build e o botão de copiar por um script pequeno. */
+import { realcar } from "../codigo/realce";
+interface Props { codigo: string; class?: string }
+const { codigo, class: classe } = Astro.props;
+const trechos = realcar(codigo);
+---
+<div class:list={["cv-codigo", classe]} data-cv-codigo>
+  <pre><code>{trechos.map((t) => (t.tipo === "texto" ? t.texto : <span class={`cv-cod-${t.tipo}`}>{t.texto}</span>))}</code></pre>
+  <button type="button" class="cv-codigo-copiar" aria-label="Copiar código">
+    <svg class="cv-icone-copiar" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><rect x="8" y="8" width="12" height="12" rx="3" /><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2" /></svg>
+    <svg class="cv-icone-copiado" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
+  </button>
+  <span class="cv-so-leitor" aria-live="polite"></span>
+</div>
+<script>
+  import { copiarTexto } from "../codigo/copiar";
+  for (const bloco of document.querySelectorAll<HTMLElement>("[data-cv-codigo]")) {
+    const botao = bloco.querySelector("button")!;
+    const aviso = bloco.querySelector(".cv-so-leitor")!;
+    let relogio = 0;
+    botao.addEventListener("click", async () => {
+      if (!(await copiarTexto(bloco.querySelector("pre")!.textContent ?? ""))) return;
+      botao.dataset.copiado = "";
+      botao.setAttribute("aria-label", "Código copiado");
+      aviso.textContent = "Código copiado";
+      clearTimeout(relogio);
+      relogio = window.setTimeout(() => {
+        delete botao.dataset.copiado;
+        botao.setAttribute("aria-label", "Copiar código");
+        aviso.textContent = "";
+      }, 1600);
+    });
+  }
+</script>

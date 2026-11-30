@@ -1,0 +1,141 @@
+/* Base comum do site, do app e da docs: reset, tipografia, foco, seleção, rolagem e o que vem de markdown.
+   Seletores com :where() têm especificidade zero, então qualquer classe de componente passa por cima. */
+
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--fundo);
+  color: var(--texto);
+  font: 400 16px/26px var(--font-inter);
+  -webkit-font-smoothing: antialiased;
+  transition: background-color .4s var(--ease-expo-in-out), color .4s var(--ease-expo-in-out);
+}
+
+/* Títulos: Sora 600, com espaço negativo entre letras */
+:where(h1, h2, h3, h4, h5, h6) { margin: 0; font-family: var(--font-sora); font-weight: 600; color: var(--texto); }
+:where(h1) { font-size: 40px; line-height: 44px; letter-spacing: -1.5px; }
+:where(h2) { font-size: 24px; line-height: 30px; letter-spacing: -.5px; }
+:where(h3) { font-size: 18px; line-height: 24px; letter-spacing: -.3px; }
+:where(h4, h5, h6) { font-size: 16px; line-height: 24px; letter-spacing: -.2px; }
+:where(p) { margin: 0; }
+:where(small) { font-size: 14px; line-height: 21px; }
+:where(strong, b) { font-weight: 600; }
+
+/* Links: cor de contexto, sempre sublinhados no texto corrido */
+:where(a) {
+  color: var(--ctx-link);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+  transition: text-decoration-thickness .3s var(--ease-expo-out), color .4s var(--ease-expo-in-out);
+}
+:where(a:hover) { text-decoration-thickness: 2px; }
+
+/* Foco pelo teclado: anel de 2px a 2px de distância. --ctx-link é o tom escuro no claro e o vivo no escuro,
+   para o anel ter contraste nos dois temas. */
+:focus-visible { outline: 2px solid var(--ctx-link); outline-offset: 2px; }
+:focus:not(:focus-visible) { outline: none; }
+
+::selection { background: color-mix(in srgb, var(--ctx) 25%, transparent); color: inherit; }
+
+/* Barra de rolagem fina, na cor da borda */
+* { scrollbar-width: thin; scrollbar-color: var(--borda) transparent; }
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--borda); border-radius: var(--raio-pilula); }
+
+/* Markdown e texto corrido */
+:where(hr) { border: 0; height: 1px; background: var(--borda); margin: var(--espaco-5) 0; }
+:where(blockquote) {
+  margin: 0; padding: var(--espaco-3) var(--espaco-4);
+  background: var(--superficie); border-radius: var(--raio-md);
+  box-shadow: inset 3px 0 0 var(--ctx);
+}
+:where(ul, ol) { margin: 0; padding-left: var(--espaco-5); }
+:where(li)::marker { color: var(--ctx-link); }
+:where(dl) { margin: 0; }
+:where(dt) { font-weight: 600; }
+:where(dd) { margin: 0 0 var(--espaco-2); color: var(--texto-secundario); }
+:where(mark) { background: color-mix(in srgb, var(--ctx) 25%, transparent); color: inherit; border-radius: 4px; padding: 0 2px; }
+:where(img, video) { max-width: 100%; height: auto; border-radius: var(--raio-md); }
+:where(svg) { flex: none; }
+
+:where(table) { width: 100%; border-collapse: collapse; font-size: 14px; line-height: 21px; }
+:where(th) { font-weight: 600; color: var(--texto-secundario); text-align: left; white-space: nowrap; }
+:where(th, td) { padding: var(--espaco-3) var(--espaco-4); }
+:where(tbody tr) { transition: background-color .3s var(--ease-expo-out); }
+:where(tbody tr:hover) { background: var(--superficie); }
+
+:where(code, samp, pre) { font-family: var(--font-mono); }
+:where(:not(pre) > code) { font-size: .875em; background: var(--superficie); border-radius: var(--raio-sm); padding: 2px 6px; }
+:where(pre) { margin: 0; padding: var(--espaco-4); background: var(--codigo-fundo); color: var(--codigo-texto); border-radius: var(--raio-md); overflow-x: auto; font-size: 14px; line-height: 22px; }
+
+/* Acordeão nativo: a seta própria gira ao abrir */
+:where(details > summary) { display: flex; align-items: center; justify-content: space-between; gap: var(--espaco-3); cursor: pointer; list-style: none; font-weight: 600; }
+:where(details > summary)::-webkit-details-marker { display: none; }
+:where(details > summary)::after {
+  content: ""; flex: none; width: 8px; height: 8px; margin-right: 4px;
+  border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; border-radius: 1px;
+  transform: translateY(-2px) rotate(45deg); transition: transform .4s var(--ease-expo-out);
+}
+:where(details[open] > summary)::after { transform: translateY(2px) rotate(-135deg); }
+
+:where(fieldset) { margin: 0; padding: var(--espaco-4); border: 1px solid var(--borda); border-radius: var(--raio-lg); min-width: 0; }
+:where(legend) { padding: 0 var(--espaco-2); font: 600 14px/20px var(--font-sora); }
+
+/* Formulário: herda a fonte e nunca mostra o visual do sistema */
+:where(button, input, select, textarea) { font: inherit; color: inherit; letter-spacing: inherit; }
+:where(button) { cursor: pointer; }
+:where(:disabled) { cursor: not-allowed; }
+::placeholder { color: var(--cinza-400); opacity: 1; }
+
+/* Campo solto que ainda não virou componente: mesmo visual do Campo do design system */
+:where(input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"], [type="hidden"], [type="submit"], [type="button"], [type="reset"], [type="image"]), textarea, select) {
+  min-height: 44px; padding: 0 var(--espaco-3); border: 1px solid var(--borda); border-radius: var(--raio-md);
+  background: var(--fundo); color: var(--texto); font: 400 16px/24px var(--font-inter);
+  transition: border-color .3s var(--ease-expo-out), box-shadow .3s var(--ease-expo-out);
+}
+:where(textarea) { padding: var(--espaco-3); resize: vertical; }
+:where(select) {
+  appearance: none; padding-right: 36px;
+  /* a seta: dois triângulos de currentColor, que acompanha o tema */
+  background-image: linear-gradient(45deg, transparent 50%, currentColor 50%), linear-gradient(135deg, currentColor 50%, transparent 50%);
+  background-position: calc(100% - 19px) 50%, calc(100% - 14px) 50%;
+  background-size: 5px 5px; background-repeat: no-repeat;
+}
+:where(input, textarea, select):focus-visible { border-color: var(--ctx-escuro); }
+:where(input[type="checkbox"], input[type="radio"], input[type="range"], progress) { accent-color: var(--ctx); }
+
+/* Número sem setas e sem mudar com a rodinha: o usuário digita */
+input[type="number"] { appearance: textfield; -moz-appearance: textfield; }
+input[type="number"]::-webkit-outer-spin-button,
+input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+input[type="search"]::-webkit-search-decoration,
+input[type="search"]::-webkit-search-cancel-button { -webkit-appearance: none; }
+
+/* Autofill mantém as cores do campo */
+input:-webkit-autofill, input:-webkit-autofill:hover, input:-webkit-autofill:focus,
+textarea:-webkit-autofill, select:-webkit-autofill {
+  -webkit-text-fill-color: var(--texto);
+  caret-color: var(--texto);
+  box-shadow: 0 0 0 1000px var(--fundo) inset;
+  transition: background-color 600000s 0s;
+}
+
+:where(progress) { appearance: none; width: 100%; height: 8px; border: 0; border-radius: var(--raio-pilula); background: var(--superficie); overflow: hidden; }
+progress::-webkit-progress-bar { background: var(--superficie); }
+progress::-webkit-progress-value { background: var(--ctx); border-radius: var(--raio-pilula); }
+progress::-moz-progress-bar { background: var(--ctx); border-radius: var(--raio-pilula); }
+
+:where(dialog) { border: 0; padding: var(--espaco-5); border-radius: var(--raio-lg); background: var(--fundo); color: var(--texto); box-shadow: var(--sombra); }
+:where(dialog)::backdrop { background: color-mix(in srgb, var(--preto) 50%, transparent); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

@@ -1,0 +1,27 @@
+/* Rodapé do site e da docs: fundo preto, o logo da aplicação e as colunas de links. A cor da aplicação aparece no
+   logo, nos títulos das colunas e no hover. container-type: na docs ele fica na coluna do conteúdo, mais estreita. */
+.cv-rodape {
+  container-type: inline-size;
+  background: var(--preto); color: var(--branco);
+  padding: 56px 24px 24px;
+}
+.cv-rodape-conteudo { max-width: 1080px; margin: 0 auto; display: grid; gap: 40px; }
+@container (min-width: 900px) { .cv-rodape-conteudo { grid-template-columns: minmax(220px, 1fr) auto; gap: 64px; } }
+.cv-rodape-marca { display: grid; align-content: start; gap: 16px; }
+.cv-rodape .cv-logo-nome { color: var(--branco); }
+.cv-rodape .cv-logo-produto { color: var(--cinza-400); }
+.cv-rodape-frase { margin: 0; max-width: 22em; color: var(--cinza-400); font: 400 15px / 22px var(--font-inter); }
+.cv-rodape-colunas { display: grid; gap: 32px 40px; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); }
+/* largo: quatro colunas do tamanho do conteúdo, sem quebrar e-mail no meio */
+@container (min-width: 900px) { .cv-rodape-colunas { grid-template-columns: repeat(4, auto); } }
+.cv-rodape-colunas h2 { margin: 0 0 14px; font: 600 15px / 22px var(--font-sora); color: var(--ctx); }
+.cv-rodape-colunas ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.cv-rodape-colunas li { margin: 0; }
+.cv-rodape-colunas a { color: color-mix(in srgb, var(--branco) 78%, transparent); font: 400 15px / 22px var(--font-inter); text-decoration: none; white-space: nowrap; }
+.cv-rodape-colunas a:hover { color: var(--ctx); }
+.cv-rodape-base {
+  max-width: 1080px; margin: 48px auto 0;
+  color: var(--cinza-400); font: 400 14px / 20px var(--font-inter);
+}
+.cv-rodape-base p { margin: 0; }
+.cv-rodape a:focus-visible { outline: 2px solid var(--ctx); outline-offset: 3px; border-radius: 4px; }

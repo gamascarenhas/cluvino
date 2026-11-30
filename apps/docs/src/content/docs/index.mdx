@@ -2,11 +2,11 @@
 title: O que é o Cluvino
 description: Um mascote animado que entra no seu site com uma linha de código e reage ao que o visitante faz.
 ---
-import { Vivo } from "../../componentes/Vivo";
+import { Ciclo } from "../../componentes/Vivo";
 
 O Cluvino é um mascote animado que fica num canto do seu site e reage ao que o visitante faz: comemora a compra, fica feliz com o carrinho, triste com o erro de pagamento e confuso com a busca que não achou nada.
 
-<Vivo client:visible humor="pulando" />
+<Ciclo client:visible humores={["pulando", "feliz", "triste", "confuso"]} legendas={["Comemora a compra", "Feliz com o carrinho", "Triste com o erro de pagamento", "Confuso com a busca sem resultado"]} />
 
 ## Como funciona
 

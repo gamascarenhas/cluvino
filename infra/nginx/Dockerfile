@@ -50,3 +50,5 @@ COPY --from=construcao /repo/apps/site/dist /srv/site
 COPY --from=construcao /repo/apps/docs/dist /srv/docs
 # favicons da API e do CDN (o build do app, do site e da docs roda o npm run favicons)
 COPY --from=construcao /repo/infra/favicons /srv/favicons
+# página 404 da API e do CDN (o build do site roda o npm run paginas-erro)
+COPY --from=construcao /repo/infra/paginas /srv/paginas

@@ -2,6 +2,7 @@
 import Base from "../layouts/Base.astro";
 import { CluvinoGrande, Demonstracao, Vitrine } from "../componentes/Ilhas";
 import { PERGUNTAS } from "../dados/perguntas";
+import BlocoCodigo from "@cluvino/ui/astro/BlocoCodigo.astro";
 
 const codigo = `<script>window.cluvino=window.cluvino||function(){(cluvino.q=cluvino.q||[]).push(arguments)};</script>
 <script src="${__CDN__}/v1/cluvino.js" data-site="SEU_ID" async></script>`;
@@ -49,7 +50,7 @@ const codigo = `<script>window.cluvino=window.cluvino||function(){(cluvino.q=clu
 
     <section aria-labelledby="instalar">
       <h2 id="instalar">Código de instalação</h2>
-      <pre class="codigo">{codigo}</pre>
+      <BlocoCodigo codigo={codigo} />
       <p class="suave">O ID do site aparece no app, depois de salvar.</p>
     </section>
 

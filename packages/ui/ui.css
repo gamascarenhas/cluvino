@@ -1,0 +1,47 @@
+/* Entrada única do design system. Site, app e docs importam só este arquivo ("@cluvino/ui/ui.css"). */
+@import "./tokens/tokens.css";
+@import "./fontes.css";
+@import "./base.css";
+@import "./contexto.css";
+@import "./logo/logo.css";
+@import "./codigo/codigo.css";
+@import "./componentes/Select/select.css";
+@import "./componentes/Atalho/atalho.css";
+@import "./componentes/Erro404/erro404.css";
+@import "./componentes/Rodape/rodape.css";
+
+/* Nomes antigos, apontando para os tokens, até cada tela trocar pelas classes novas. */
+:root {
+  --cv-tinta: var(--texto);
+  --cv-texto-suave: var(--texto-secundario);
+  --cv-fundo: var(--fundo);
+  --cv-superficie: var(--superficie);
+  --cv-borda: var(--borda);
+  --cv-linha: var(--borda);
+  --cv-raio: var(--raio-lg);
+  --cv-raio-controle: var(--raio-md);
+  --cv-fonte: var(--font-inter);
+  --cv-expo-out: var(--ease-expo-out);
+}
+
+.cv-cartao { background: var(--fundo); border: 1px solid var(--borda); border-radius: var(--raio-lg); padding: var(--espaco-5); min-width: 0; }
+
+/* Uma linha só: o que não cabe desliza para o lado. Os testes conferem a altura de uma linha. */
+.cv-fileira { display: flex; flex-wrap: nowrap; align-items: center; gap: var(--espaco-2); overflow-x: auto; max-width: 100%; min-width: 0; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+.cv-fileira::-webkit-scrollbar { display: none; }
+.cv-fileira > * { flex: none; white-space: nowrap; }
+
+.cv-pagina { margin: 0; }
+.cv-botao { display: inline-flex; align-items: center; justify-content: center; height: 44px; padding: 0 18px; border: 0; border-radius: var(--raio-md);
+  font: 600 14px/20px var(--font-sora); cursor: pointer; white-space: nowrap; text-decoration: none;
+  background: var(--ctx); color: var(--ctx-profundo); transition: filter .3s var(--ease-expo-out), transform .3s var(--ease-expo-out); }
+.cv-botao:hover { filter: brightness(1.06); }
+.cv-botao:active { transform: scale(.97); }
+.cv-botao.cv-secundario { background: transparent; color: var(--texto); border: 1px solid var(--borda); }
+.cv-botao:disabled { background: var(--superficie); color: var(--cinza-400); filter: none; cursor: not-allowed; }
+
+.cv-chip { display: inline-flex; align-items: center; height: 36px; border: 1px solid var(--borda); background: var(--fundo); color: var(--texto); border-radius: var(--raio-pilula);
+  padding: 0 14px; font: 500 14px/20px var(--font-inter); cursor: pointer; text-decoration: none;
+  transition: background-color .35s var(--ease-expo-out), color .35s var(--ease-expo-out), border-color .35s var(--ease-expo-out); }
+.cv-chip:hover { background: var(--superficie); }
+.cv-chip[aria-pressed="true"], .cv-chip[aria-current="page"] { background: color-mix(in srgb, var(--ctx) 15%, transparent); color: var(--ctx-link); border-color: transparent; font-weight: 600; }

@@ -1,0 +1,32 @@
+/* Página 404 de todas as aplicações: o personagem da aplicação dá voltas em torno do "404".
+   POR QUE offset-path: o caminho é a própria borda do palco (inset com cantos redondos) e o offset-rotate: auto
+   deixa os pés sempre no caminho, como se ele andasse pelas paredes. Sem suporte ou com movimento reduzido,
+   ele fica parado em cima do número. */
+.cv-erro404 { display: grid; justify-items: center; text-align: center; gap: var(--espaco-3); padding: 24px 16px 72px; }
+.cv-erro404-palco {
+  --tam: 56px;
+  position: relative; display: grid; place-items: center;
+  width: min(440px, calc(100% - 2 * var(--tam))); aspect-ratio: 2 / 1;
+  margin: var(--tam) var(--tam) calc(var(--tam) + var(--espaco-2));
+  border-radius: 32px; background: color-mix(in srgb, var(--ctx) 8%, transparent);
+}
+.cv-erro404-numero { font: 700 clamp(80px, 22vw, 156px) / 1 var(--font-sora); letter-spacing: -.05em; color: var(--ctx); user-select: none; }
+.cv-erro404-andarilho {
+  position: absolute; top: 0; left: 0; display: block; line-height: 0;
+  offset-path: inset(0 round 32px); offset-anchor: 50% 100%; offset-rotate: auto;
+  animation: cv-erro404-volta 16s linear infinite;
+}
+.cv-erro404-andarilho .cv-personagem { transform-origin: 50% 100%; animation: cv-erro404-passo .36s var(--ease-expo-in-out) infinite alternate; }
+@keyframes cv-erro404-volta { from { offset-distance: 0%; } to { offset-distance: 100%; } }
+@keyframes cv-erro404-passo { from { transform: translateY(0) rotate(-5deg); } to { transform: translateY(-5px) rotate(5deg); } }
+@supports not (offset-rotate: auto) {
+  .cv-erro404-andarilho { left: 70%; transform: translateY(-100%); animation: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cv-erro404-andarilho { animation: none; offset-distance: 14%; }
+  .cv-erro404-andarilho .cv-personagem { animation: none; }
+}
+.cv-erro404-titulo { margin: 0; font: 600 24px / 30px var(--font-sora); letter-spacing: -.5px; color: var(--texto); }
+.cv-erro404-texto { margin: 0; max-width: 34em; color: var(--texto-secundario); text-wrap: balance; }
+/* cor e sublinhado aqui também: na docs o Starlight pinta os links do conteúdo com a cor de destaque, igual ao fundo do botão */
+.cv-erro404 .cv-botao { margin-top: var(--espaco-2); color: var(--ctx-profundo); text-decoration: none; }

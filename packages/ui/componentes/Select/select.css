@@ -1,0 +1,44 @@
+/* Select: campo de 44px (36px no tamanho sm) e lista própria, com a largura do campo. */
+.cv-select { position: relative; display: inline-block; min-width: 0; }
+.cv-select-campo {
+  display: flex; align-items: center; justify-content: space-between; gap: var(--espaco-2); width: 100%;
+  height: 44px; padding: 0 var(--espaco-3); margin: 0;
+  border: 1px solid var(--borda); border-radius: var(--raio-md); background: var(--fundo); color: var(--texto);
+  font: 400 16px/24px var(--font-inter); text-align: left; cursor: pointer; white-space: nowrap;
+  transition: border-color .3s var(--ease-expo-out), background-color .3s var(--ease-expo-out);
+}
+.cv-select-sm .cv-select-campo { height: 36px; font-size: 14px; line-height: 20px; padding: 0 var(--espaco-2) 0 var(--espaco-3); }
+.cv-select-campo:hover { border-color: var(--texto-secundario); }
+.cv-select-campo:focus-visible, .cv-select-campo[aria-expanded="true"] { border-color: var(--ctx-escuro); }
+.cv-select-campo:disabled { background: var(--superficie); color: var(--cinza-400); border-color: var(--borda); cursor: not-allowed; }
+.cv-select-erro .cv-select-campo { border-color: var(--erro); }
+.cv-select-valor { display: flex; align-items: center; gap: var(--espaco-2); min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.cv-select-valor > span { overflow: hidden; text-overflow: ellipsis; }
+.cv-select svg { flex: none; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+.cv-select-seta { color: var(--texto-secundario); transition: transform .4s var(--ease-expo-out); }
+.cv-select-campo[aria-expanded="true"] .cv-select-seta { transform: rotate(180deg); }
+
+.cv-select-lista {
+  position: absolute; left: 0; right: 0; top: calc(100% + 4px); z-index: 50;
+  min-width: 100%; max-height: 280px; overflow-y: auto; overscroll-behavior: contain;
+  margin: 0; padding: 4px; list-style: none;
+  background: var(--fundo); border: 1px solid var(--borda); border-radius: var(--raio-md); box-shadow: var(--sombra);
+  transform-origin: top center; animation: cv-select-abre .35s var(--ease-expo-out);
+}
+.cv-select-lista[data-lado="cima"] { top: auto; bottom: calc(100% + 4px); transform-origin: bottom center; }
+.cv-select-lista[hidden] { display: none; }
+.cv-select-lista:focus { outline: none; }
+@keyframes cv-select-abre { from { opacity: 0; transform: translateY(-4px) scale(.98); } }
+
+.cv-select-opcao {
+  display: flex; align-items: center; gap: var(--espaco-2); min-height: 40px; padding: 0 var(--espaco-3);
+  border-radius: var(--raio-sm); color: var(--texto); font: 400 15px/20px var(--font-inter);
+  cursor: pointer; white-space: nowrap; user-select: none;
+}
+.cv-select-sm .cv-select-opcao { min-height: 36px; font-size: 14px; }
+.cv-select-opcao[data-ativo] { background: var(--superficie); }
+.cv-select-opcao[aria-selected="true"] { color: var(--ctx-link); font-weight: 600; }
+.cv-select-opcao[aria-disabled] { color: var(--cinza-400); cursor: not-allowed; }
+.cv-select-rotulo { flex: 1; overflow: hidden; text-overflow: ellipsis; }
+.cv-select-check { visibility: hidden; color: var(--ctx-link); }
+.cv-select-opcao[aria-selected="true"] .cv-select-check { visibility: visible; }

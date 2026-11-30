@@ -1,0 +1,10 @@
+---
+/* 404 do site: mesmo topo e rodapé das outras páginas, com o balão coral andando em volta do número. */
+import Base from "../layouts/Base.astro";
+import Erro404 from "@cluvino/ui/astro/Erro404.astro";
+---
+<Base titulo="Página não encontrada" descricao="Este endereço não existe no site do Cluvino.">
+  <main>
+    <Erro404 aplicacao="site" voltar={{ href: "/", rotulo: "Voltar ao início" }} />
+  </main>
+</Base>

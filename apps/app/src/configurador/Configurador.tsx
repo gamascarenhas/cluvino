@@ -11,6 +11,7 @@ import {
   EVENTOS_PADRAO, NOME_CHAPEU, NOME_EVENTO, NOME_FORMA, NOME_HUMOR, PADRAO,
   compactar, mesclar, normalizar, reacoes, type ConfigParcial, type ConfigSite, type ReacaoEvento, type Tamanho,
 } from "@cluvino/config";
+import { BlocoCodigo } from "@cluvino/ui";
 import { montar, type Montado } from "@cluvino/widget/montar";
 
 const GUARDADO = "cluvino:configurador";
@@ -125,7 +126,6 @@ export function Configurador({ inicial, chaveRascunho = GUARDADO, aoMudar, topo,
 
   /* ---------- código ---------- */
   const [aba, setAba] = useState<"conta" | "direto">("conta");
-  const [copiado, setCopiado] = useState(false);
   const fila = `<script>window.cluvino=window.cluvino||function(){(cluvino.q=cluvino.q||[]).push(arguments)};</script>`;
   const compacta = JSON.stringify(compactar(config)).replace(/'/g, "\\u0027");
   const codigo = aba === "conta"
@@ -133,15 +133,6 @@ export function Configurador({ inicial, chaveRascunho = GUARDADO, aoMudar, topo,
     : `${fila}\n<script src="${__CDN__}/v1/cluvino.js"\n  data-config='${compacta}' async></script>`;
   const exemplo = `<!-- quando uma compra terminar -->\n<script>cluvino("evento", "compra");</script>\n\n<!-- abrir o seu chat quando clicarem no Cluvino -->\n<script>cluvino("aoClicar", () => abrirChat());</script>`;
 
-  const copiar = async () => {
-    try { await navigator.clipboard.writeText(`${codigo}\n\n${exemplo}`); } catch {
-      const t = document.createElement("textarea");
-      t.value = `${codigo}\n\n${exemplo}`;
-      document.body.appendChild(t); t.select(); document.execCommand("copy"); t.remove();
-    }
-    setCopiado(true);
-    window.setTimeout(() => setCopiado(false), 1600);
-  };
   const baixar = () => {
     const a = document.createElement("a");
     a.href = URL.createObjectURL(new Blob([JSON.stringify(config, null, 2)], { type: "application/json" }));
@@ -317,10 +308,9 @@ export function Configurador({ inicial, chaveRascunho = GUARDADO, aoMudar, topo,
             <Chip ativo={aba === "conta"} onClick={() => setAba("conta")}>Pelo ID do site</Chip>
             <Chip ativo={aba === "direto"} onClick={() => setAba("direto")}>Configuração no código</Chip>
           </div>
-          <pre>{codigo}</pre>
-          <pre>{exemplo}</pre>
+          <BlocoCodigo codigo={codigo} />
+          <BlocoCodigo codigo={exemplo} />
           <div className="acoes">
-            <button type="button" className="botao principal" onClick={() => void copiar()}>{copiado ? "Copiado" : "Copiar código"}</button>
             <button type="button" className="botao secundario" onClick={baixar}>Baixar configuração</button>
           </div>
           <p className="dica">

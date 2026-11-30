@@ -1,0 +1,35 @@
+---
+/* Rodapé do site e da docs: as mesmas informações nos dois, com a cor e o logo de cada aplicação. */
+import { APLICACOES } from "../logo/desenho";
+import Logo from "./Logo.astro";
+interface Props {
+  aplicacao: "site" | "docs";
+  /** endereços de cada aplicação no ambiente (URL_SITE, URL_APP, URL_DOCS), sem barra no fim */
+  urls: { site: string; app: string; docs: string };
+}
+const { aplicacao, urls: { site, app, docs } } = Astro.props;
+const { cor } = APLICACOES[aplicacao];
+const colunas: [string, [string, string][]][] = [
+  ["Produto", [["Como funciona", `${site}/#como`], ["Preços", `${site}/precos/`], ["Criar meu Cluvino", `${app}/criar-conta`], ["Entrar", `${app}/entrar`]]],
+  ["Documentação", [["Instalação", `${docs}/instalacao/`], ["Formas e cores", `${docs}/personalizacao/formas-e-cores/`], ["Eventos", `${docs}/eventos/eventos/`], ["Perguntas frequentes", `${docs}/perguntas/`]]],
+  ["Organização", [["Termos de uso", `${site}/termos/`], ["Privacidade", `${site}/privacidade/`], ["Política de segurança", `${site}/.well-known/security.txt`]]],
+  ["Contato", [["privacidade@cluvino.com", "mailto:privacidade@cluvino.com"], ["seguranca@cluvino.com", "mailto:seguranca@cluvino.com"]]],
+];
+---
+<footer class={`cv-rodape cv-cor-${cor}`}>
+  <div class="cv-rodape-conteudo">
+    <div class="cv-rodape-marca">
+      <Logo aplicacao={aplicacao} href={aplicacao === "site" ? `${site}/` : `${docs}/`} tamanho={48} />
+      <p class="cv-rodape-frase">Um mascote que reage ao que acontece no seu site.</p>
+    </div>
+    <nav class="cv-rodape-colunas" aria-label="Rodapé">
+      {colunas.map(([titulo, links]) => (
+        <div>
+          <h2>{titulo}</h2>
+          <ul>{links.map(([rotulo, href]) => <li><a href={href}>{rotulo}</a></li>)}</ul>
+        </div>
+      ))}
+    </nav>
+  </div>
+  <div class="cv-rodape-base"><p>© {new Date().getFullYear()} Cluvino</p></div>
+</footer>

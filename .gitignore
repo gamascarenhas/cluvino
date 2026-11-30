@@ -13,3 +13,5 @@ apps/*/public/favicon*
 apps/*/public/apple-touch-icon.png
 apps/*/public/icon-*.png
 infra/favicons/
+# página 404 da API e do CDN (npm run paginas-erro)
+infra/paginas/

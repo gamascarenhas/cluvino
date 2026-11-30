@@ -5,6 +5,7 @@ import {
   EVENTOS_PADRAO, MAX_REGRAS, NOME_EVENTO, SO_CHAMAR, normalizar, normalizarDeteccao, reacoes,
   type Deteccao as TipoDeteccao, type Gatilho, type Limite, type Regra,
 } from "@cluvino/config";
+import { BlocoCodigo } from "@cluvino/ui";
 import { api, type Site } from "../api";
 import { Aviso, Cartao, useEnvio } from "../pecas";
 
@@ -157,7 +158,7 @@ export function Deteccao({ site, abas, aoSalvar }: { site: Site; abas: ReactElem
 
       <Cartao titulo="Marcar direto no HTML">
         <p className="dica-linha">Sem JavaScript: um atributo no botão ou na mensagem.</p>
-        <pre className="codigo">{`<button data-cluvino-evento="compra">Finalizar</button>\n<div data-cluvino-ao-aparecer="erro">Cartão recusado</div>`}</pre>
+        <BlocoCodigo codigo={`<button data-cluvino-evento="compra">Finalizar</button>\n<div data-cluvino-ao-aparecer="erro">Cartão recusado</div>`} />
         <p className="dica-linha">Ou pelo código: cluvino("evento", "compra").</p>
       </Cartao>
 

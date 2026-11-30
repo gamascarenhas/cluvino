@@ -1,18 +1,152 @@
-/* Cores do Cluvino no tema do Starlight (claro e escuro). */
-:root {
-  --sl-color-accent-low: #ffe3da;
-  --sl-color-accent: #e8552f;
-  --sl-color-accent-high: #7a2410;
-  --sl-font: var(--cv-fonte);
+/* A cor de destaque do Starlight é a cor de contexto da docs (verde, da classe cv-cor-verde no PageFrame). */
+.cv-docs {
+  display: contents;
+  --sl-color-accent: var(--ctx);
+  --sl-color-accent-low: color-mix(in srgb, var(--ctx) 15%, var(--fundo));
+  --sl-color-accent-high: var(--ctx-link);
+  --sl-color-text-accent: var(--ctx-link);
+  --sl-color-text-invert: var(--ctx-profundo);
+  --sl-color-bg-accent: var(--ctx);
+  /* aviso "nota" na cor da docs */
+  --sl-color-blue-low: color-mix(in srgb, var(--ctx) 15%, var(--fundo));
+  --sl-color-blue: var(--ctx);
+  --sl-color-blue-high: var(--ctx-link);
 }
-:root[data-theme="dark"] {
-  --sl-color-accent-low: #4a1d10;
-  --sl-color-accent: #ff8a6b;
-  --sl-color-accent-high: #ffe3da;
+
+/* Fontes e cinzas no :root, porque o Starlight aplica parte deles no <html> e no <body>, fora do PageFrame.
+   A escala cinza do Starlight tem matiz azul: troca pelos papéis do design system, que já mudam com o tema.
+   As derivadas (bg-nav, hairline...) são resolvidas no :root, então são redefinidas aqui também. */
+:root {
+  --sl-font: var(--font-inter);
+  --sl-font-mono: var(--font-mono);
+  --sl-color-white: var(--texto);
+  --sl-color-gray-1: var(--texto);
+  --sl-color-gray-2: var(--texto);
+  --sl-color-gray-3: var(--texto-secundario);
+  --sl-color-gray-4: var(--texto-secundario);
+  --sl-color-gray-5: var(--borda);
+  --sl-color-gray-6: var(--painel);
+  --sl-color-gray-7: var(--painel);
+  --sl-color-black: var(--fundo);
+  --sl-color-text: var(--texto);
+  --sl-color-bg: var(--fundo);
+  --sl-color-bg-nav: var(--painel);
+  --sl-color-bg-sidebar: var(--painel);
+  --sl-color-bg-inline-code: var(--superficie);
+  --sl-color-hairline-light: var(--borda);
+  --sl-color-hairline: var(--borda);
+  --sl-color-hairline-shade: var(--borda);
+  --sl-shadow-sm: none;
+  --sl-shadow-md: none;
+  --sl-shadow-lg: var(--sombra);
+
+  /* avisos (aside): dica em sucesso, cuidado em aviso, perigo em erro; a nota fica na cor da docs, no .cv-docs */
+  --sl-color-purple-low: color-mix(in srgb, var(--sucesso) 15%, var(--fundo));
+  --sl-color-purple: var(--sucesso);
+  --sl-color-purple-high: var(--sucesso);
+  --sl-color-green-low: color-mix(in srgb, var(--sucesso) 15%, var(--fundo));
+  --sl-color-green: var(--sucesso);
+  --sl-color-green-high: var(--sucesso);
+  --sl-color-orange-low: color-mix(in srgb, var(--aviso) 15%, var(--fundo));
+  --sl-color-orange: var(--aviso);
+  --sl-color-orange-high: var(--aviso);
+  --sl-color-red-low: color-mix(in srgb, var(--erro) 15%, var(--fundo));
+  --sl-color-red: var(--erro);
+  --sl-color-red-high: var(--erro);
+}
+/* O Starlight já desenha a seta do <details> (SVG no menu, ::before no conteúdo): sem a seta do base.css. */
+.cv-docs summary::after { content: none; }
+/* títulos em Sora, como no design system; o espaçamento continua o do Starlight */
+.cv-docs :is(h1, h2, h3, h4, h5, h6) { font-family: var(--font-sora); font-weight: 600; }
+.cv-docs h1 { letter-spacing: -1.5px; }
+.cv-docs h2 { letter-spacing: -.5px; }
+.cv-docs h3 { letter-spacing: -.3px; }
+/* item ativo do menu lateral: etiqueta de contexto */
+.cv-docs .sidebar-content a[aria-current="page"] {
+  background: color-mix(in srgb, var(--ctx) 15%, transparent);
+  color: var(--ctx-link);
+  font-weight: 600;
 }
 /* O Cluvino ao lado do texto */
 .cluvino-ao-lado { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; margin: 1rem 0; }
 .cluvino-ao-lado figure { margin: 0; display: grid; gap: 4px; place-items: center; padding: 12px 8px; min-width: 96px;
   border-radius: 14px; background: var(--sl-color-gray-6); font-size: 13px; color: var(--sl-color-gray-2); }
+/* Um Cluvino sozinho: palco na largura do texto, com pontinhos ao fundo, para o espaço não parecer vazio */
+.cluvino-ao-lado.palco figure { flex: 1; gap: 12px; padding: 28px 16px 20px; min-height: 200px;
+  background: radial-gradient(circle, color-mix(in srgb, var(--sl-color-text) 14%, transparent) 1px, transparent 1.5px) 0 0 / 18px 18px,
+    var(--sl-color-gray-6); }
+.cluvino-ao-lado.palco figcaption { font-size: 14px; font-weight: 600; color: var(--sl-color-text);
+  padding: 4px 12px; border-radius: 999px; background: var(--sl-color-gray-5); }
 /* Antes de a ilha hidratar, o SVG do Cluvino ainda não tem o corpo: fica escondido. */
 astro-island[ssr] svg.cluvino { visibility: hidden; }
+/* seletor de tema no cabeçalho: largura fixa para o cabeçalho não pular ao trocar */
+.seletor-tema { width: 8.5rem; }
+
+/* Busca do Starlight: botão com o visual do campo de busca e janela com os tokens */
+.cv-docs button[data-open-modal] { color: var(--texto-secundario); border-radius: var(--raio-md); }
+@media (min-width: 50rem) {
+  .cv-docs button[data-open-modal] {
+    height: 40px; border: 1px solid var(--borda); background-color: var(--fundo); color: var(--texto-secundario);
+    font: 400 14px/20px var(--font-inter);
+    transition: border-color .3s var(--ease-expo-out), color .3s var(--ease-expo-out);
+  }
+  .cv-docs button[data-open-modal]:hover { border-color: var(--texto-secundario); color: var(--texto); }
+  .cv-docs dialog { border-radius: var(--raio-lg); }
+}
+.cv-docs dialog { background-color: var(--fundo); border: 1px solid var(--borda); box-shadow: var(--sombra); color: var(--texto); }
+.cv-docs #starlight__search {
+  --pagefind-ui-primary: var(--texto);
+  --pagefind-ui-text: var(--texto);
+  --pagefind-ui-font: var(--font-inter);
+  --pagefind-ui-background: var(--fundo);
+  --pagefind-ui-border: var(--borda);
+  --pagefind-ui-tag: var(--superficie);
+  --pagefind-ui-border-radius: var(--raio-md);
+}
+.cv-docs #starlight__search input:focus { --pagefind-ui-border: var(--ctx-escuro); }
+.cv-docs #starlight__search mark { background: color-mix(in srgb, var(--ctx) 25%, transparent); color: inherit; border-radius: 4px; }
+.cv-docs dialog:focus-visible { outline: none; }
+/* o ::backdrop não herda as variáveis do :root no Starlight: a cor sai do elemento */
+.cv-docs dialog::backdrop { background-color: color-mix(in srgb, var(--preto) 50%, transparent); }
+/* campo da busca com o visual do Campo: borda de 1px, texto normal e o anel de foco do design system */
+.cv-docs #starlight__search .pagefind-ui__search-input { border-width: 1px; font-weight: 400; outline: none; }
+.cv-docs #starlight__search .pagefind-ui__search-input:focus-visible {
+  border-color: var(--ctx-escuro); box-shadow: 0 0 0 2px var(--fundo), 0 0 0 4px var(--ctx-link);
+}
+/* Página 404: o PageTitle some (o Erro404 traz o título), e o painel vazio dele também */
+.content-panel:has(> .sl-container:empty) { display: none; }
+/* Menu lateral e "Nesta página" como cartões do tamanho do que têm dentro, que acompanham a rolagem.
+   POR QUE: no Starlight os dois são position: fixed na altura toda da tela e cobririam o rodapé, que fica
+   embaixo de tudo, na largura toda (PageFrame.astro). Com sticky, eles param onde a página acaba. */
+/* Sem linhas na docs: as divisórias do Starlight (cabeçalho, título, menus, anterior e próximo, tabelas) vêm
+   destas três cores. Os cartões se separam do fundo pela cor, não por borda. */
+:root, :root[data-theme] { --sl-color-hairline: transparent; --sl-color-hairline-light: transparent; --sl-color-hairline-shade: transparent; }
+.cv-docs {
+  --cartao-lateral: var(--sl-color-gray-6);
+  --topo-lateral: calc(var(--sl-nav-height) + 1rem);
+  --altura-lateral: calc(100vh - var(--sl-nav-height) - 2rem);
+}
+@media (min-width: 50rem) {
+  [data-has-sidebar] .page { display: grid; grid-template-columns: var(--sl-sidebar-width) minmax(0, 1fr); }
+  .page > .sidebar { padding-top: var(--sl-nav-height); }
+  .sidebar-pane {
+    position: sticky; inset-block: auto; top: var(--topo-lateral); height: auto; max-height: var(--altura-lateral); width: auto;
+    margin: 1rem 0 1rem 1rem; border: 0; border-radius: 16px; background: var(--cartao-lateral);
+  }
+  .sidebar-content { height: auto; padding-bottom: 1rem; }
+  [data-has-sidebar] .main-frame { padding-inline-start: 0; }
+}
+@media (min-width: 72rem) {
+  /* "Nesta página" com a largura do menu, fixo na rolagem, e a altura só do que tem dentro */
+  .right-sidebar-container { width: var(--sl-sidebar-width); }
+  .right-sidebar {
+    position: sticky; top: var(--topo-lateral); height: auto; max-height: var(--altura-lateral); width: auto;
+    padding-top: 0; margin: 1rem 1rem 1rem 0; border: 0; border-radius: 16px; background: var(--cartao-lateral);
+  }
+}
+/* anterior e próximo: cartões pela cor, como os laterais */
+.pagination-links a { background: var(--cartao-lateral); border: 0; border-radius: 16px; box-shadow: none; }
+/* a barra vertical antes do seletor de tema, no cabeçalho */
+.social-icons::after { display: none; }
+/* o rodapé começa um pouco abaixo dos cartões */
+.cv-docs > .cv-rodape { margin-top: 2rem; }

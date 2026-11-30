@@ -1,0 +1,14 @@
+---
+/* Versão sem React do Personagem estático. */
+import type { CorContexto } from "../tokens/tokens";
+import { desenho, VIEWBOX, type NomeForma } from "../logo/desenho";
+interface Props { forma?: NomeForma; cor?: CorContexto; tamanho?: number; rotulo?: string; class?: string }
+const { forma = "balao", cor, tamanho = 32, rotulo, class: classe } = Astro.props;
+const { corpo, olhos } = desenho(forma);
+const classes = ["cv-personagem", cor && `cv-cor-${cor}`, classe].filter(Boolean).join(" ");
+const a11y = rotulo ? { role: "img", "aria-label": rotulo } : { "aria-hidden": "true" };
+---
+<svg class={classes} viewBox={VIEWBOX} width={tamanho * 300 / 320} height={tamanho} focusable="false" {...a11y}>
+  <g class="cv-personagem-corpo">{corpo.map(({ tag: Tag, ...a }) => <Tag {...a} />)}</g>
+  <g class="cv-personagem-olhos">{olhos.map(({ tag: Tag, ...a }) => <Tag {...a} />)}</g>
+</svg>

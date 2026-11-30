@@ -33,4 +33,4 @@ description: O que o Cluvino lê, o que ele nunca lê, tamanho do arquivo e aces
 - Funciona com teclado: Tab chega nele, Enter e espaço clicam.
 - Respeita a opção de reduzir movimento do sistema.
 
-A política de privacidade completa está em [cluvino.com/privacidade](https://cluvino.com/privacidade/).
+A política de privacidade completa está [no site](https://cluvino.com/privacidade/).

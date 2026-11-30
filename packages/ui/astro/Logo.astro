@@ -1,0 +1,13 @@
+---
+/* Versão sem React do Logo: personagem da aplicação ao lado de "cluvino". */
+import { APLICACOES, type Aplicacao } from "../logo/desenho";
+import Personagem from "./Personagem.astro";
+interface Props { aplicacao: Aplicacao; href?: string; tamanho?: number }
+const { aplicacao, href = "/", tamanho = 36 } = Astro.props;
+const { forma, cor, produto } = APLICACOES[aplicacao];
+const nome = produto ? `cluvino ${produto}` : "cluvino";
+---
+<a class={`cv-logo cv-cor-${cor}`} href={href} aria-label={`${nome}, página inicial`} data-aplicacao={aplicacao} style={`--cv-logo: ${tamanho}px`}>
+  <Personagem forma={forma} tamanho={tamanho} />
+  <span class="cv-logo-nome" aria-hidden="true">cluvino{produto && <span class="cv-logo-produto"> {produto}</span>}</span>
+</a>
