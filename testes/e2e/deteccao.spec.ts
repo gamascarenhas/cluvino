@@ -105,6 +105,20 @@ test("cluvino('evento') aparece no modo de teste como chamada da API", async ({ 
   await expect(humor(page)).toHaveAttribute("data-humor", "pulando");
 });
 
+test("cluvino('config') muda o clique e aceita eventos novos na hora", async ({ page }) => {
+  await abrir(page, "atributos.html#cluvino-teste");
+  await page.evaluate(() => {
+    const c = (window as unknown as { cluvino: (...a: unknown[]) => void }).cluvino;
+    c("config", { eventos: { festa: { humor: "pulando" } }, clique: { acao: "link", link: "https://exemplo.com/" } });
+    c("evento", "festa");
+  });
+  await expect.poll(() => eventos(page)).toEqual(["festa:api"]);
+  // sem abrir aba de verdade: só registra o window.open
+  await page.evaluate(() => { const w = window as unknown as { abriu: string[] }; w.abriu = []; window.open = (u) => { w.abriu.push(String(u)); return null; }; });
+  await page.locator("cluvino-widget .cluvino-caixa").click();
+  await expect.poll(() => page.evaluate(() => (window as unknown as { abriu: string[] }).abriu)).toEqual(["https://exemplo.com/"]);
+});
+
 test("modo de teste: painel com dataLayer, regras ativas e eventos com a camada", async ({ page }) => {
   await abrir(page, "regras.html#cluvino-teste");
   const painel = page.locator("cluvino-teste .painel");
@@ -138,6 +152,8 @@ test("erro proposital numa camada não afeta as outras nem o site", async ({ pag
   await expect(page.locator("#resultado")).toHaveText("o site segue funcionando");
   const registro = await page.evaluate(() => (window as unknown as { __cluvinoTeste: { erros: { camada: string }[] } }).__cluvinoTeste.erros.map((e) => e.camada));
   expect(registro).toContain("dataLayer");
+  // o seletor inválido ("button[") antes da regra "comprar" fica contido e não a cala
+  expect(registro).toContain("regras");
   expect(erros).toEqual([]);
   await expect(page.locator("cluvino-teste .painel")).toContainText("Erros contidos");
 });

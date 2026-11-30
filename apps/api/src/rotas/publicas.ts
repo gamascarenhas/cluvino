@@ -26,7 +26,8 @@ publicas.get("/sites/:arquivo", async (req, res) => {
     "Cache-Control": "public, max-age=300",
   });
   if (!taxa.permitir(req.ip ?? "?")) {
-    res.set("Retry-After", "60").status(429).json({ erro: "Muitas requisições." });
+    // POR QUE: no-store, senão o CDN guardaria o 429 de um visitante e o entregaria a todos os da loja
+    res.set({ "Retry-After": "60", "Cache-Control": "no-store" }).status(429).json({ erro: "Muitas requisições." });
     return;
   }
   const id = /^(.{1,20})\.json$/.exec(req.params.arquivo)?.[1] ?? "";

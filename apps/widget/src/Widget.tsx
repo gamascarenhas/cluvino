@@ -5,7 +5,7 @@
    ===================================================================== */
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
 import { Cluvino, normalizarHumor, type Humor } from "@cluvino/nucleo";
-import { TAMANHOS, mesclar, reacoes, type ConfigParcial, type ConfigSite } from "@cluvino/config";
+import { TAMANHOS, reacoes, type ConfigSite } from "@cluvino/config";
 import { caminhoVoo, type Ponto } from "./voo";
 
 export interface Controle {
@@ -17,8 +17,6 @@ export interface Controle {
   passear(): Promise<void>;
   /** volta voando para o canto */
   voltar(): Promise<void>;
-  /** muda qualquer parte da configuração na hora */
-  configurar(mudanca: ConfigParcial): void;
 }
 
 export interface PropsWidget {
@@ -33,9 +31,7 @@ export interface PropsWidget {
 const R = (a: number, b: number) => a + Math.random() * (b - a);
 
 export const Widget = forwardRef<Controle, PropsWidget>(function Widget({ config, container, dispositivo, aoClicar }, refCtl) {
-  const [cfg, setCfg] = useState(config);
-  useEffect(() => setCfg(config), [config]);
-  const { personagem: p, comportamento: c, posicao } = cfg;
+  const { personagem: p, comportamento: c, posicao } = config;
 
   const padrao = c.humor;
   const [humor, setHumor] = useState<Humor>(padrao);
@@ -184,7 +180,7 @@ export const Widget = forwardRef<Controle, PropsWidget>(function Widget({ config
   }, [c.cochilarApos, padrao]);
 
   const evento = (nome: string) => {
-    const r = reacoes(cfg)[nome];
+    const r = reacoes(config)[nome];
     if (r) trocarHumor(r.humor, r.duracao, r.depois, r.depoisPor);
   };
 
@@ -193,7 +189,6 @@ export const Widget = forwardRef<Controle, PropsWidget>(function Widget({ config
     humor: (h, d) => trocarHumor(h, d),
     passear,
     voltar,
-    configurar: (m) => setCfg((v) => mesclar(v, m)),
   }));
 
   const clicar = () => {

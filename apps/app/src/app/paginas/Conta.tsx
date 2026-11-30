@@ -11,6 +11,7 @@ const ACOES: Record<string, string> = {
   "2fa_ligado": "Ligou o segundo fator", "2fa_desligado": "Desligou o segundo fator",
   "2fa_codigo_recuperacao": "Entrou com código de recuperação", sessao_encerrada: "Encerrou uma sessão",
   site_criado: "Criou um site", site_apagado: "Apagou um site", dados_baixados: "Baixou os dados da conta",
+  deteccao: "Rodou o assistente de detecção",
 };
 
 export function Conta({ eu, recarregar }: { eu: Eu; recarregar: () => Promise<void> }) {
@@ -108,9 +109,9 @@ function SegundoFator({ eu, recarregar }: { eu: Eu; recarregar: () => Promise<vo
 
   const comecar = enviar(async () => setInicio(await api("POST", "/2fa/iniciar")));
   const ligar = enviar(async () => {
-    const r = await api<{ codigosRecuperacao: string[] }>("POST", "/2fa/ligar", { codigo });
+    const r = await api<{ codigosRecuperacao: string[] }>("POST", "/2fa/ligar", { codigo, senhaAtual: senha });
     setCodigos(r.codigosRecuperacao);
-    setInicio(null); setCodigo("");
+    setInicio(null); setCodigo(""); setSenha("");
     await recarregar();
   });
   const desligar = enviar(async () => { await api("DELETE", "/2fa", { senhaAtual: senha }); setSenha(""); setCodigos(null); await recarregar(); });
@@ -134,8 +135,11 @@ function SegundoFator({ eu, recarregar }: { eu: Eu; recarregar: () => Promise<vo
           <p><code className="chave-totp">{inicio.segredo}</code></p>
           <p className="dica-linha"><a href={inicio.uri}>Abrir no aplicativo do celular</a></p>
           <Campo rotulo="Código de 6 dígitos" inputMode="numeric" autoComplete="one-time-code" required maxLength={6} value={codigo} onChange={(e) => setCodigo(e.target.value)} />
+          <Campo rotulo="Senha atual" type="password" autoComplete="current-password" required value={senha} onChange={(e) => setSenha(e.target.value)} />
           <div className="cv-fileira"><button className="cv-botao" disabled={enviando}>Ligar</button></div>
         </form>
+      ) : !eu.emailVerificado ? (
+        <p className="dica-linha">Confirme seu e-mail para poder ligar o segundo fator.</p>
       ) : (
         <>
           <p className="dica-linha">Recomendado: além da senha, um código do celular ao entrar.</p>

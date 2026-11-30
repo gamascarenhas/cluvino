@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import { Cluvino } from "@cluvino/nucleo";
 import { api, ErroApi, type Eu } from "./api";
+import { Aviso } from "./pecas";
 import { Conta } from "./paginas/Conta";
 import { CriarConta, Entrar, Esqueci, NovaSenha, Verificar } from "./paginas/Acesso";
 import { Site } from "./paginas/Site";
@@ -16,7 +17,13 @@ export function App() {
   const carregar = async () => {
     try { setEu(await api<Eu>("GET", "/eu")); } catch (e) { if (e instanceof ErroApi && e.status === 401) setEu(null); else throw e; }
   };
-  useEffect(() => { void carregar(); }, []);
+  // POR QUE: um 503, 500 ou queda de rede na primeira carga mostra o motivo e um botão, nunca uma tela em branco
+  const [falha, setFalha] = useState<string | null>(null);
+  const iniciar = () => {
+    setFalha(null);
+    carregar().catch((e: unknown) => setFalha(e instanceof ErroApi ? e.message : "Algo deu errado. Tente de novo."));
+  };
+  useEffect(iniciar, []);
 
   const publica = PUBLICAS.includes(caminho);
   useEffect(() => {
@@ -24,7 +31,14 @@ export function App() {
     if (eu && (caminho === "/entrar" || caminho === "/criar-conta")) ir("/", true);
   }, [eu, caminho]);
 
-  if (eu === undefined) return null;
+  if (eu === undefined) {
+    return falha ? (
+      <main className="pagina">
+        <Aviso tipo="erro">{falha}</Aviso>
+        <div className="cv-fileira"><button className="cv-botao" onClick={iniciar}>Tentar de novo</button></div>
+      </main>
+    ) : null;
+  }
   if (publica) {
     if (caminho === "/entrar") return <Entrar aoEntrar={carregar} />;
     if (caminho === "/criar-conta") return <CriarConta />;

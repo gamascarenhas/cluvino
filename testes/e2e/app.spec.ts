@@ -168,3 +168,14 @@ test("criar conta, detectar, aprovar e salvar", async ({ page }) => {
   expect(regras).toHaveLength(1);
   expect(regras[0]).toMatchObject({ gatilho: { tipo: "endereco" }, evento: "compra" });
 });
+
+test("API fora do ar na primeira carga: mostra o motivo e tenta de novo, sem tela em branco", async ({ page }) => {
+  let falhas = 1;
+  await page.route("**/api/eu", (rota) => falhas-- > 0
+    ? rota.fulfill({ status: 503, contentType: "application/json", body: JSON.stringify({ erro: "O serviço está ocupado. Tente de novo em instantes." }) })
+    : rota.continue());
+  await page.goto(APP);
+  await expect(page.getByRole("alert")).toHaveText("O serviço está ocupado. Tente de novo em instantes.");
+  await page.getByRole("button", { name: "Tentar de novo" }).click();
+  await expect(page).toHaveURL(/\/entrar/);
+});

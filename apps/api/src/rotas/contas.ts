@@ -91,7 +91,9 @@ contas.post("/contas/verificar", async (req, res) => {
     const v = r.rows[0];
     if (!v) return false;
     if (v.email) {
-      const livre = await c.query("update usuarios set email = $2, email_verificado_em = now() where id = $1 and not exists (select 1 from usuarios where email = $2) returning id", [v.usuario_id, v.email]);
+      // 23505: outra conta confirmou o mesmo e-mail ao mesmo tempo; o unique decide, e o link vira inválido
+      const livre = await c.query("update usuarios set email = $2, email_verificado_em = now() where id = $1 and not exists (select 1 from usuarios where email = $2) returning id", [v.usuario_id, v.email])
+        .catch((e: { code?: string }) => { if (e.code === "23505") return { rowCount: 0 }; throw e; });
       if (!livre.rowCount) return false;
       await registrar(v.usuario_id, "email_trocado", undefined, c);
     } else {
@@ -136,7 +138,9 @@ contas.post("/sessao", async (req, res) => {
     if (typeof c.codigo === "string" && c.codigo) {
       const passo = conferirCodigo(decifrar(u.totp_segredo), c.codigo.trim(), u.totp_ultimo_passo === null ? null : Number(u.totp_ultimo_passo));
       if (passo === null) return falhou("Código incorreto.");
-      await consulta("update usuarios set totp_ultimo_passo = $2 where id = $1", [u.id, passo]);
+      // POR QUE: confere e grava num passo só; dois logins paralelos com o mesmo código não passam os dois
+      const gravou = await consulta("update usuarios set totp_ultimo_passo = $2 where id = $1 and (totp_ultimo_passo is null or totp_ultimo_passo < $2)", [u.id, passo]);
+      if (!gravou.rowCount) return falhou("Código incorreto.");
     } else if (typeof c.codigoRecuperacao === "string" && c.codigoRecuperacao) {
       const usado = await consulta(
         "update codigos_2fa set usado_em = now() where codigo_hash = $1 and usuario_id = $2 and usado_em is null returning codigo_hash",

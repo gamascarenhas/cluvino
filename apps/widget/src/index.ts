@@ -66,7 +66,11 @@ function executar(cmd: unknown, ...args: unknown[]) {
     }
     case "passear": void widget.passear(); break;
     case "voltar": void widget.voltar(); break;
-    case "config": widget.configurar(args[0] as never); break;
+    case "config":
+      widget.configurar(args[0] as never);
+      // eventos novos vindos do config passam a valer em disparar()
+      conhecidos = Object.keys(reacoes(widget.atual()));
+      break;
     case "aoClicar": if (typeof args[0] === "function") widget.aoClicar(args[0] as () => void); break;
     case "remover": widget.remover(); widget = null; break;
     default: console.warn(`[cluvino] comando desconhecido: ${String(cmd)}`);

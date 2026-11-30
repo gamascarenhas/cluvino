@@ -139,8 +139,10 @@ test("2FA por TOTP: ligar, entrar com código e com código de recuperação de 
   await outra.post("/api/sessao", { data: { email, senha } });
   const { segredo, uri } = await (await ctx.post("/api/2fa/iniciar")).json();
   expect(uri).toContain("otpauth://totp/");
-  expect((await ctx.post("/api/2fa/ligar", { data: { codigo: "000000" } })).status()).toBe(400);
-  const ligou = await ctx.post("/api/2fa/ligar", { data: { codigo: totp(segredo) } });
+  // sem a senha atual, uma sessão roubada não liga o 2FA
+  expect((await ctx.post("/api/2fa/ligar", { data: { codigo: totp(segredo) } })).status()).toBe(403);
+  expect((await ctx.post("/api/2fa/ligar", { data: { codigo: "000000", senhaAtual: senha } })).status()).toBe(400);
+  const ligou = await ctx.post("/api/2fa/ligar", { data: { codigo: totp(segredo), senhaAtual: senha } });
   expect(ligou.status()).toBe(200);
   const { codigosRecuperacao } = await ligou.json();
   expect(codigosRecuperacao).toHaveLength(10);
@@ -164,6 +166,16 @@ test("2FA por TOTP: ligar, entrar com código e com código de recuperação de 
   expect((await rec.delete("/api/2fa", { data: { senhaAtual: "errada-123456" } })).status()).toBe(403);
   expect((await rec.delete("/api/2fa", { data: { senhaAtual: senha } })).status()).toBe(200);
   expect((await (await contexto()).post("/api/sessao", { data: { email, senha } })).status()).toBe(200);
+});
+
+test("conta com e-mail não confirmado não liga o 2FA", async () => {
+  const email = novoEmail(), senha = novaSenha();
+  const d = await direto();
+  expect((await d.post("/api/contas", { data: { nome: "Teste", email, senha } })).status()).toBe(202);
+  const ctx = await contexto();
+  expect((await ctx.post("/api/sessao", { data: { email, senha } })).status()).toBe(200);
+  expect((await ctx.post("/api/2fa/iniciar")).status()).toBe(403);
+  expect((await ctx.post("/api/2fa/ligar", { data: { codigo: "123456", senhaAtual: senha } })).status()).toBe(403);
 });
 
 test("sessões ativas: listar e encerrar outra", async () => {

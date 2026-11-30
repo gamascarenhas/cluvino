@@ -7,7 +7,7 @@
    ===================================================================== */
 import { createRoot } from "react-dom/client";
 import { adotarCss, cssCluvino } from "@cluvino/nucleo";
-import { normalizar, type ConfigParcial, type ConfigSite } from "@cluvino/config";
+import { mesclar, normalizar, type ConfigParcial, type ConfigSite } from "@cluvino/config";
 import { Widget, type Controle } from "./Widget";
 
 const ESTILO = `
@@ -22,6 +22,10 @@ const ESTILO = `
 export interface Montado extends Controle {
   /** troca a configuração inteira */
   substituir(config: ConfigSite): void;
+  /** muda qualquer parte da configuração na hora */
+  configurar(mudanca: ConfigParcial): void;
+  /** a configuração em uso, com as mudanças de configurar() */
+  atual(): ConfigSite;
   /** chamado quando o visitante clica no Cluvino */
   aoClicar(fn: () => void): () => void;
   remover(): void;
@@ -89,8 +93,10 @@ export function montar(entrada: unknown, op: OpcoesMontagem = {}): Montado {
     humor: (h, d) => void chamar((c) => c.humor(h, d)),
     passear: () => chamar((c) => c.passear()),
     voltar: () => chamar((c) => c.voltar()),
-    configurar: (m: ConfigParcial) => void chamar((c) => c.configurar(m)),
+    // POR QUE: muda o config daqui, que o clique lê, e redesenha; o Widget recebe o mesmo valor pela prop
+    configurar: (m: ConfigParcial) => { config = mesclar(config, m); desenhar(); },
     substituir: (c) => { config = normalizar(c); desenhar(); },
+    atual: () => config,
     aoClicar: (f) => { ouvintes.add(f); return () => ouvintes.delete(f); },
     remover: () => { app.unmount(); host.remove(); },
   };

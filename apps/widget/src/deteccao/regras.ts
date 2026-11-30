@@ -49,13 +49,14 @@ export function camadaRegras(d: Deteccao, emitir: Emitir, seguro: Seguro) {
     document.addEventListener("click", seguro((e: MouseEvent) => {
       const alvo = e.target instanceof Element ? e.target : null;
       if (!alvo) return;
-      for (const r of cliques) {
+      // POR QUE: um seletor inválido (como "button[") lança erro; cada regra roda isolada para não calar as outras
+      for (const r of cliques) seguro(() => {
         const { seletor, texto } = r.gatilho;
         const el = seletor ? alvo.closest(seletor) : alvo.closest('button, a, [role="button"]');
-        if (!el) continue;
-        if (texto && !simples(el.textContent ?? "").includes(simples(texto))) continue;
+        if (!el) return;
+        if (texto && !simples(el.textContent ?? "").includes(simples(texto))) return;
         disparar(r);
-      }
+      })();
     }), true);
   }
 
@@ -63,11 +64,11 @@ export function camadaRegras(d: Deteccao, emitir: Emitir, seguro: Seguro) {
   if (aparece.length) {
     const estava = new Map<string, boolean>();
     observar(seguro(() => {
-      for (const r of aparece) {
+      for (const r of aparece) seguro(() => {
         const tem = visivel(document.querySelector(r.gatilho.seletor));
         if (tem && !estava.get(r.id)) disparar(r);
         estava.set(r.id, tem);
-      }
+      })();
     }));
   }
 

@@ -71,9 +71,16 @@ conta.put("/eu/senha", async (req, res) => {
 
 /* ---------- 2FA ---------- */
 
+/* POR QUE: só com e-mail confirmado. Sem isso, quem cria antes uma conta com o e-mail de outra pessoa liga o 2FA
+   nela, e o dono, depois de recuperar a senha pelo e-mail, continua sem conseguir entrar (S3). */
+const exigirEmailConfirmado = (u: { email_verificado_em: Date | null }) => {
+  if (!u.email_verificado_em) throw erro(403, "Confirme seu e-mail antes de ligar o segundo fator.");
+};
+
 conta.post("/2fa/iniciar", async (_req, res) => {
   const { usuario } = sessao(res);
   if (usuario.totp_ligado_em) throw erro(409, "O segundo fator já está ligado.");
+  exigirEmailConfirmado(usuario);
   const segredo = novoSegredo();
   await consulta("update usuarios set totp_segredo = $2, totp_ultimo_passo = null where id = $1", [usuario.id, cifrar(segredo)]);
   res.json({ segredo, uri: uriOtpauth(segredo, usuario.email) });
@@ -82,6 +89,9 @@ conta.post("/2fa/iniciar", async (_req, res) => {
 conta.post("/2fa/ligar", async (req, res) => {
   const s = sessao(res);
   if (s.usuario.totp_ligado_em) throw erro(409, "O segundo fator já está ligado.");
+  exigirEmailConfirmado(s.usuario);
+  // POR QUE: ligar o 2FA derruba as outras sessões; sem a senha, uma sessão roubada trancaria o dono fora (S3)
+  await exigirSenha(s.usuario.id, objetoOuVazio(req.body).senhaAtual);
   const chave = `u:${s.usuario.id}`;
   const espera = tentativas2fa.espera(chave);
   if (espera > 0) throw erro(429, "Muitas tentativas. Espere um pouco e tente de novo.", { esperaSegundos: Math.ceil(espera / 1000) });

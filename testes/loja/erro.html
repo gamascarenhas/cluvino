@@ -23,7 +23,11 @@
 <script>window.cluvino=window.cluvino||function(){(cluvino.q=cluvino.q||[]).push(arguments)};</script>
 <script src="{{env "URL_CDN"}}/v1/cluvino.js" data-config='{
   "comportamento": { "passear": false, "cochilarApos": 0 },
-  "deteccao": { "regras": [ { "id": "comprar", "gatilho": { "tipo": "clique", "texto": "Comprar" }, "evento": "carrinho", "limite": "sempre" } ] }
+  "deteccao": { "regras": [
+    { "id": "quebrada", "gatilho": { "tipo": "clique", "seletor": "button[" }, "evento": "erro", "limite": "sempre" },
+    { "id": "quebrada2", "gatilho": { "tipo": "aparece", "seletor": "div[" }, "evento": "erro", "limite": "sempre" },
+    { "id": "comprar", "gatilho": { "tipo": "clique", "texto": "Comprar" }, "evento": "carrinho", "limite": "sempre" }
+  ] }
 }' async></script>
 </body>
 </html>

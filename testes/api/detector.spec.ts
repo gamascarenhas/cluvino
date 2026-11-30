@@ -36,3 +36,15 @@ test("sem domínio, pede o domínio; site de outro usuário responde 404", async
   expect((await a.ctx.post(`/api/sites/${s.id}/detectar`)).status()).toBe(400);
   expect((await b.ctx.post(`/api/sites/${s.id}/detectar`)).status()).toBe(404);
 });
+
+test("limite de 20 detecções por dia: conta as que falham e não zera ao apagar e recriar o site", async () => {
+  test.setTimeout(60_000);
+  const { ctx } = await contaPronta();
+  const novoSite = async () => (await (await ctx.post("/api/sites", { data: { nome: "Limite", dominio: "email.cluvino.localhost" } })).json()).id as string;
+  const id = await novoSite();
+  // endereço interno: cada tentativa falha rápido com 400, mas conta
+  for (let i = 0; i < 20; i++) expect((await ctx.post(`/api/sites/${id}/detectar`)).status()).toBe(400);
+  expect((await ctx.post(`/api/sites/${id}/detectar`)).status()).toBe(429);
+  expect((await ctx.delete(`/api/sites/${id}`)).status()).toBe(204);
+  expect((await ctx.post(`/api/sites/${await novoSite()}/detectar`)).status()).toBe(429);
+});
