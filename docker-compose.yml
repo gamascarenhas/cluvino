@@ -207,7 +207,7 @@ services:
     <<: *endurecido
     profiles: [testes]
     # mesma imagem da linha de base visual; outra versão muda pixels
-    image: mcr.microsoft.com/playwright:v1.65.1-noble@sha256:1507cbfc550a63a6b7396791ca4f00df17beb56342d2447b3f106c306f525579
+    image: mcr.microsoft.com/playwright:v1.65.2-noble@sha256:d25b33f3d4d72b7cdc149823ebe8ced8df5d9cd2ceb543cfc92e1bfac071d2e5
     user: pwuser
     working_dir: /repo
     environment:
@@ -233,7 +233,7 @@ services:
   # subir como root para abrir a porta 80 e trocar para www-data. Mesmo assim, só as capabilities necessárias.
   mysql:
     profiles: [wordpress]
-    image: mysql:8.4.11@sha256:0f51e63e537a1f176423fa03ef559aabe6fa4372a53160a44bc7e75da7d15364
+    image: mysql:26.7.0@sha256:625f74ddf93652d9d0f8d4ea7d741b9189554a5e96d27bb770abd0902d89c6e3
     user: "999:999"
     read_only: true
     cap_drop: [ALL]
@@ -304,7 +304,7 @@ services:
   # o build com cabeçalho faltando é a de produção: scripts/zap.sh, com testes/zap/regras.conf.
   zap:
     profiles: [zap]
-    image: ghcr.io/zaproxy/zaproxy:2.17.0@sha256:9624669db72f54d86c4b46a7064518bd9bf79d8c61a4c31befa9923489f328af
+    image: ghcr.io/zaproxy/zaproxy:2.17.1@sha256:d0fa70b1d435b883ed66ab97f8b50a5406dc75e9fbaeef80a8884293c8f9437c
     user: zap
     read_only: true
     tmpfs: ["/home/zap:uid=1000,gid=1000", "/tmp"]
