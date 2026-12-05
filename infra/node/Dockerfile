@@ -1,6 +1,6 @@
 # Imagem de desenvolvimento dos serviços Node (app, widget e instalação das dependências).
 # POR QUE: imagem base fixada por versão e digest; ninguém troca o Node por baixo (S1).
-FROM node:24.22.2-trixie-slim@sha256:0820eaa85e07d0490446dd01d14707e17e6108a36988cf374899cd057eb3812d
+FROM node:26.13.1-trixie-slim@sha256:abe7e5a82b61a8ef67b315b85497c9e65173387ccf2f4a029248184b8e020be5
 # POR QUE: a imagem fixada envelhece. Aplica as correções de segurança do Debian (assinadas por ele) e troca
 # o npm embutido, que traz undici e brace-expansion com falhas altas, por uma versão corrigida e fixa.
 RUN apt-get update && apt-get upgrade -y --no-install-recommends && rm -rf /var/lib/apt/lists/* \
